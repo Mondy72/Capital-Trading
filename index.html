@@ -1125,7 +1125,8 @@ const symbols = window.__SYMBOLS_DB || [
 {name:'Facebook',short:'Facebook',cat:'global',price:582.59,decimals:2,step:0.86,icon:'📘',unit:1},
 {name:'Apple',short:'Apple',cat:'global',price:312.07,decimals:2,step:1.0,icon:'🍎',unit:1},
 {name:'Tesco PLC',short:'Tesco PLC',cat:'global',price:482.78,decimals:2,step:1.0,icon:'🛒',unit:1},
-{name:'SpaceX',short:'SPCX',cat:'global',price:123.99,decimals:2,step:0.5,icon:'🚀',unit:1}
+{name:'SpaceX',short:'SPCX',cat:'global',price:123.99,decimals:2,step:0.5,icon:'🚀',unit:1},
+{name:'Robinhood Ventures Fund II',short:'RVII',cat:'global',price:12.68,decimals:2,step:0.08,icon:'🪶',unit:1}
 ];
 let activeSymbolIdx = 0;
 const symbolIndexByName = {};
@@ -2383,7 +2384,7 @@ function renderBrowserList(){
   else if(browserTab!=='all') items = items.filter(x=>x.s.cat===browserTab);
   if(browserQuery.trim()){
     const q = browserQuery.trim().toLowerCase();
-    items = items.filter(x=> x.s.name.toLowerCase().includes(q));
+    items = items.filter(x=> x.s.name.toLowerCase().includes(q) || (x.s.short||'').toLowerCase().includes(q));
   }
   if(items.length===0){
     list.innerHTML = `<div class="browser-empty">${browserTab==='fav' ? t('noFavYet') : t('noResults')}</div>`;
@@ -3294,7 +3295,8 @@ const tdSymbolMap = {
   'iShares MSCI EAFE ETF':'EFA','Vanguard Total Bond Market ETF':'BND','Vanguard Real Estate ETF':'VNQ',
   // SpaceX (Space Exploration Technologies Corp.) IPO'd on Nasdaq under ticker SPCX on
   // June 12, 2026 — it's now a real publicly traded company, so this is an honest live feed.
-  'SpaceX':'SPCX'
+  'SpaceX':'SPCX',
+  'Robinhood Ventures Fund II':'RVII'
   // note: some European names (BMW, Siemens, Daimler, E.ON, Bayer, Rwe, Tesco) aren't reliably
   // covered on the free Twelve Data tier and stay simulated too.
   // note: the international indices (Nikkei/DAX/CAC/Hang Seng/NIFTY/SMI/FTSE China A50/US Dollar

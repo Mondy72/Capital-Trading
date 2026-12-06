@@ -857,13 +857,6 @@ async function forceAccountRemovedLogout(){
     try { closeModal(); } catch(e){}
     try { renderNotifBadge(); renderTickerStrip(); renderPositions(); renderHistory(); renderReport(); renderMenuDropdown(); } catch(e){ console.warn('account removed: re-render failed', e); }
     showLoginGate('login', false);
-    const b = document.createElement('div');
-    b.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:9999;background:var(--bg-panel);color:var(--text-primary);border:1px solid var(--sell);border-radius:12px;padding:12px 18px;font-size:13.5px;max-width:90%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25);';
-    b.textContent = (typeof lang !== 'undefined' && lang === 'en')
-      ? 'This account has been deleted. You can sign in or create a new account.'
-      : 'تم حذف هذا الحساب. يمكنك تسجيل الدخول أو إنشاء حساب جديد.';
-    document.body.appendChild(b);
-    setTimeout(()=>{ b.remove(); }, 8000);
   } finally {
     accountKickBusy = false;
   }

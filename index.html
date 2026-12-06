@@ -824,6 +824,79 @@ async function notifyWeb3Forms(payload){
 }
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+/* ---- Deleted-account detection ----
+   When an admin deletes a client, the client's browser still holds a signed token, so nothing
+   changed on screen until a refresh. Three layers now sign the client out right away:
+   1) a realtime broadcast the server sends the moment the account is deleted,
+   2) a light check every few seconds while the app is open (fallback if the broadcast is missed),
+   3) any write that hits "user no longer exists" (FK error) signs out instead of carrying on.
+   Every path re-verifies with the auth server first, so a fake broadcast can't log anyone out. */
+let accountGuardChannel = null, accountKickBusy = false;
+function isAuthRejection(e){
+  if(!e) return false;
+  const st = e.status, c = String(e.code||'') + ' ' + String(e.message||'');
+  if(st === 401 || st === 403 || st === 404) return true;
+  return st === 400 && /refresh_token_not_found|session_not_found|user_not_found|invalid refresh token|session.*(not found|missing)/i.test(c);
+}
+async function forceAccountRemovedLogout(){
+  if(accountKickBusy) return;
+  accountKickBusy = true;
+  try {
+    try { stopFrozenPolling(); } catch(e){}
+    try { await supabaseClient.auth.signOut({ scope: 'local' }); } catch(e){}
+    try { if(accountGuardChannel){ supabaseClient.removeChannel(accountGuardChannel); accountGuardChannel = null; } } catch(e){}
+    currentUser = null;
+    currentIsAdmin = false;
+    accountMode = 'demo';
+    currentMarketPlanIds = [];
+    balance = 0;
+    positions = [];
+    closedTrades = [];
+    symbols.forEach(s=>{ s.fav = false; });
+    notifications = [];
+    try { closeModal(); } catch(e){}
+    try { renderNotifBadge(); renderTickerStrip(); renderPositions(); renderHistory(); renderReport(); renderMenuDropdown(); } catch(e){ console.warn('account removed: re-render failed', e); }
+    showLoginGate('login', false);
+    const b = document.createElement('div');
+    b.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:9999;background:var(--bg-panel);color:var(--text-primary);border:1px solid var(--sell);border-radius:12px;padding:12px 18px;font-size:13.5px;max-width:90%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25);';
+    b.textContent = (typeof lang !== 'undefined' && lang === 'en')
+      ? 'This account has been deleted. You can sign in or create a new account.'
+      : 'تم حذف هذا الحساب. يمكنك تسجيل الدخول أو إنشاء حساب جديد.';
+    document.body.appendChild(b);
+    setTimeout(()=>{ b.remove(); }, 8000);
+  } finally {
+    accountKickBusy = false;
+  }
+}
+async function verifyAccountStillExists(){
+  if(!currentUser || currentIsAdmin || accountKickBusy) return;
+  try {
+    const { error } = await supabaseClient.auth.getUser();
+    if(!error || !isAuthRejection(error)) return;
+    // maybe just an expired token: only treat the account as gone if a refresh is rejected too
+    const { error: rErr } = await supabaseClient.auth.refreshSession();
+    if(rErr && isAuthRejection(rErr)) await forceAccountRemovedLogout();
+  } catch(e){ /* network hiccup: never sign anyone out on a failed request */ }
+}
+function watchOwnAccount(uid){
+  try {
+    if(accountGuardChannel && accountGuardChannel.__uid === uid) return;
+    if(accountGuardChannel){ supabaseClient.removeChannel(accountGuardChannel); accountGuardChannel = null; }
+    const ch = supabaseClient.channel('account:' + uid, { config: { broadcast: { self: false } } });
+    ch.on('broadcast', { event: 'account_deleted' }, ()=>{ verifyAccountStillExists(); });
+    ch.subscribe();
+    ch.__uid = uid;
+    accountGuardChannel = ch;
+  } catch(e){ console.warn('account watch failed:', e); }
+}
+supabaseClient.auth.onAuthStateChange((ev, session)=>{
+  if(session && session.user && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) watchOwnAccount(session.user.id);
+  else if(ev === 'SIGNED_OUT' && accountGuardChannel){
+    try { supabaseClient.removeChannel(accountGuardChannel); } catch(e){}
+    accountGuardChannel = null;
+  }
+});
+
 /* Admin: permanently delete a client account with all of its data (server does the work in admin_delete_user_account) */
 async function adminDeleteAccountHandler(){
   const emailEl = document.getElementById('adminDeleteAcctEmail');
@@ -3668,6 +3741,7 @@ const pollTasks = [
   { fn: fetchLiveYahooCommodities,intervalMs: 90000, lastRun: 0 },
   { fn: fetchLiveYahooGlobal,     intervalMs: 90000, lastRun: 0 },
   { fn: fetchLiveForexRates,      intervalMs: 60000, lastRun: 0 },
+  { fn: verifyAccountStillExists, intervalMs: 4500,  lastRun: 0 },
 ];
 function runDuePollTasks(){
   if(document.hidden) return; // tab in background — skip this tick, save battery/bandwidth
@@ -8377,6 +8451,7 @@ async function requestAddBalance(amount, phone, currency){
     dbSaved = true;
   } catch(err){
     console.warn('deposit request DB insert failed:', err);
+    if(err && err.code === '23503'){ await forceAccountRemovedLogout(); return; } // account no longer exists
   }
   logClient('request_deposit', { amount: amount+' '+curLabel });
   try {

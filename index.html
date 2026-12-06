@@ -823,6 +823,46 @@ async function notifyWeb3Forms(payload){
   ]);
 }
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+/* Admin: permanently delete a client account with all of its data (server does the work in admin_delete_user_account) */
+async function adminDeleteAccountHandler(){
+  const emailEl = document.getElementById('adminDeleteAcctEmail');
+  const confirmEl = document.getElementById('adminDeleteAcctConfirm');
+  const msgEl = document.getElementById('adminDeleteAcctMsg');
+  const btn = document.getElementById('adminDeleteAcctBtn');
+  if(!emailEl || !confirmEl || !msgEl) return;
+  const email = emailEl.value.trim().toLowerCase();
+  const confirmEmail = confirmEl.value.trim().toLowerCase();
+  const fail = (txt)=>{ msgEl.style.color = 'var(--sell)'; msgEl.textContent = txt; };
+  if(!email.includes('@')){ fail('من فضلك أدخل إيميل صحيح.'); return; }
+  if(email !== confirmEmail){ fail('الإيميلين مش متطابقين. اكتب نفس الإيميل في خانة التأكيد.'); return; }
+  if(!window.confirm('هتحذف حساب ' + email + ' نهائيًا بكل بياناته (الرصيد، الصفقات، الاشتراكات، الطلبات، السجل) وكأنه ما سجّل في المنصة أبدًا.\n\nمفيش تراجع عن العملية دي. متأكد؟')) return;
+  msgEl.style.color = 'var(--text-dim)';
+  msgEl.textContent = 'جاري الحذف...';
+  if(btn) btn.disabled = true;
+  try {
+    const { data, error } = await supabaseClient.rpc('admin_delete_user_account', { target_email: email, confirm_email: confirmEmail });
+    if(error) throw error;
+    if(data && data.status === 'not_found'){
+      fail('مفيش حساب ولا بيانات بالإيميل ده.');
+      return;
+    }
+    msgEl.style.color = 'var(--buy)';
+    msgEl.textContent = 'تم حذف حساب ' + email + ' بكل بياناته نهائيًا.';
+    emailEl.value = '';
+    confirmEl.value = '';
+    document.querySelectorAll('#platformEmailsList option').forEach(o=>{ if((o.value||'').toLowerCase() === email) o.remove(); });
+  } catch(err){
+    const m = (err && err.message) || '';
+    if(m.includes('cannot delete an admin')) fail('ده حساب أدمن. شيل صلاحية الأدمن الأول وبعدين احذفه.');
+    else if(m.includes('your own account')) fail('ما ينفعش تحذف حسابك أنت.');
+    else if(m.includes('not authorized')) fail('مش مصرّح لك تنفّذ العملية دي.');
+    else if(m.includes('does not match')) fail('الإيميلين مش متطابقين.');
+    else fail('فشل الحذف: ' + (m || 'حاول مرة أخرى.'));
+  } finally {
+    if(btn) btn.disabled = false;
+  }
+}
 let currentUser = null;
 let currentIsAdmin = false;
 async function checkIsAdmin(){
@@ -6830,6 +6870,14 @@ function paintAdminDashUsers(){
         <div id="adminRevokeMsg" style="margin-top:8px;font-size:12.5px;"></div>
         <button class="modal-btn primary" id="adminRevokeSubmitBtn" style="margin-top:8px;width:100%;background:var(--sell);">إلغاء كل الاشتراكات</button>
       </div>
+      <div style="background:var(--bg-panel);border:1px solid var(--sell);border-radius:12px;padding:16px;">
+        <div style="font-weight:700;font-size:13.5px;margin-bottom:6px;color:var(--sell);">🗑️ حذف حساب عميل نهائيًا</div>
+        <div style="font-size:12px;color:var(--text-dim);margin-bottom:8px;">يحذف الحساب بكل بياناته (الرصيد، الصفقات، الاشتراكات، الطلبات، السجل) وكأنه ما سجّل في المنصة. لا يمكن التراجع.</div>
+        <input type="email" id="adminDeleteAcctEmail" list="platformEmailsList" placeholder="client@example.com" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);box-sizing:border-box;">
+        <input type="email" id="adminDeleteAcctConfirm" placeholder="اكتب الإيميل مرة تانية للتأكيد" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);margin-top:8px;box-sizing:border-box;">
+        <div id="adminDeleteAcctMsg" style="margin-top:8px;font-size:12.5px;"></div>
+        <button class="modal-btn primary" id="adminDeleteAcctBtn" style="margin-top:8px;width:100%;background:var(--sell);">حذف الحساب نهائيًا</button>
+      </div>
     </div>
 
     <div class="admin-section-title">🎁 إهداء سهم لعميل</div>
@@ -6948,6 +6996,7 @@ function paintAdminDashUsers(){
       await renderAdminDashUsers();
     } catch(err){ msgEl.style.color='var(--sell)'; msgEl.textContent='فشل: '+(err.message||'حاول مرة أخرى.'); }
   };
+  { const _delBtn = document.getElementById('adminDeleteAcctBtn'); if(_delBtn) _delBtn.onclick = adminDeleteAccountHandler; }
   document.getElementById('adminRevokeSubmitBtn').onclick = async ()=>{
     const email = document.getElementById('adminRevokeEmail').value.trim();
     const msgEl = document.getElementById('adminRevokeMsg');
@@ -7499,6 +7548,16 @@ function openAdminModal(){
 
     <div style="border-top:1px solid var(--border);margin:18px 0 14px;"></div>
 
+    <div class="modal-note" style="color:var(--sell);">حذف حساب عميل نهائيًا بكل بياناته (الرصيد، الصفقات، الاشتراكات، الطلبات، السجل) وكأنه ما سجّل في المنصة. لا يمكن التراجع.</div>
+    <label style="display:block;margin-top:10px;font-size:13px;color:var(--text-dim);">إيميل العميل</label>
+    <input type="email" id="adminDeleteAcctEmail" list="platformEmailsList" placeholder="client@example.com" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);margin-top:4px;box-sizing:border-box;">
+    <label style="display:block;margin-top:10px;font-size:13px;color:var(--text-dim);">أعد كتابة الإيميل للتأكيد</label>
+    <input type="email" id="adminDeleteAcctConfirm" placeholder="client@example.com" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);margin-top:4px;box-sizing:border-box;">
+    <div id="adminDeleteAcctMsg" style="margin-top:10px;font-size:13px;"></div>
+    <button class="modal-btn primary" id="adminDeleteAcctBtn" style="margin-top:8px;background:var(--sell);">حذف الحساب نهائيًا</button>
+
+    <div style="border-top:1px solid var(--border);margin:18px 0 14px;"></div>
+
     <div class="modal-note">إضافة رصيد لمحفظة عميل.</div>
     <label style="display:block;margin-top:10px;font-size:13px;color:var(--text-dim);">إيميل العميل</label>
     <input type="email" id="adminTargetEmail" list="platformEmailsList" placeholder="client@example.com" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);margin-top:4px;box-sizing:border-box;">
@@ -7626,6 +7685,7 @@ function openAdminModal(){
       msgEl.textContent = 'فشل التنفيذ: ' + (err.message || 'حاول مرة أخرى.');
     }
   };
+  { const _delBtn = document.getElementById('adminDeleteAcctBtn'); if(_delBtn) _delBtn.onclick = adminDeleteAccountHandler; }
   document.getElementById('adminRevokeSubmitBtn').onclick = async ()=>{
     const email = document.getElementById('adminRevokeEmail').value.trim();
     const msgEl = document.getElementById('adminRevokeMsg');

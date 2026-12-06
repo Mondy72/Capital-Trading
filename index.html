@@ -5313,6 +5313,7 @@ async function loadPendingSubscriptions(){
   try {
     const { data, error } = await supabaseClient.rpc('admin_list_pending_subscriptions');
     if(error) throw error;
+    if(Array.isArray(data)) data.sort((a,b)=> new Date(b.created_at) - new Date(a.created_at)); // newest first
     pendingSubsData = data || [];
     if(!data || !data.length){
       listEl.innerHTML = `<div class="modal-note">لا توجد طلبات معلّقة حاليًا.</div>`;
@@ -5328,15 +5329,40 @@ async function loadPendingSubscriptions(){
           <div class="plan-name">${escHtml(r.email)}</div>
           <div class="plan-desc">الباقة: ${planLabel} — ${priceLabel}</div>
           <div class="plan-desc">الهاتف: ${escHtml(r.phone) || '—'} · ${dateLabel}</div>
-          <button class="modal-btn primary" style="margin-top:8px;" data-approve-idx="${i}">✅ تفعيل الطلب ده</button>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button class="modal-btn primary" style="flex:1;" data-approve-idx="${i}">✅ تفعيل الطلب ده</button>
+            <button class="modal-btn ghost" style="flex:1;" data-dismiss-idx="${i}">🗑️ تجاهل</button>
+          </div>
         </div>`;
     }).join('');
     data.forEach((r,i)=>{
       const btn = listEl.querySelector(`[data-approve-idx="${i}"]`);
       if(btn) btn.onclick = ()=> approvePendingRequest(r, btn);
+      const dBtn = listEl.querySelector(`[data-dismiss-idx="${i}"]`);
+      if(dBtn) dBtn.onclick = ()=> dismissPendingRequest(r, dBtn, listEl);
     });
   } catch(err){
     listEl.innerHTML = `<div class="modal-note" style="color:var(--sell);">تعذّر تحميل الطلبات: ${err.message || 'حاول مرة أخرى'}</div>`;
+  }
+}
+async function dismissPendingRequest(row, btn, listEl){
+  if(!confirm('تجاهل طلب ' + row.email + ' وحذفه نهائيًا من القائمة؟')) return;
+  btn.disabled = true;
+  const oldText = btn.textContent;
+  btn.textContent = 'جاري الحذف...';
+  try {
+    const { error } = await supabaseClient.rpc('admin_dismiss_subscription_request', { request_id: row.id });
+    if(error) throw error;
+    logAdmin('dismiss_subscription_request', row.email, { plan: row.plan });
+    pendingSubsData = pendingSubsData.filter(x=> x.id !== row.id);
+    const card = btn.closest('.plan-card');
+    if(card) card.remove();
+    if(listEl && !listEl.querySelector('.plan-card')) listEl.innerHTML = `<div class="modal-note">لا توجد طلبات معلّقة حاليًا.</div>`;
+    updateAdminReqStats();
+  } catch(err){
+    btn.disabled = false;
+    btn.textContent = oldText;
+    console.warn('dismissPendingRequest failed:', err);
   }
 }
 async function approvePendingRequest(row, btn){
@@ -5365,6 +5391,7 @@ async function loadPendingCashback(){
   try {
     const { data, error } = await supabaseClient.rpc('admin_list_pending_cashback_requests');
     if(error) throw error;
+    if(Array.isArray(data)) data.sort((a,b)=> new Date(b.created_at) - new Date(a.created_at)); // newest first
     pendingCashbackData = data || [];
     if(!data || !data.length){
       listEl.innerHTML = `<div class="modal-note">لا توجد طلبات كاش باك معلّقة حاليًا.</div>`;
@@ -5408,6 +5435,7 @@ async function loadPendingDeposits(){
   try {
     const { data, error } = await supabaseClient.rpc('admin_list_pending_deposit_requests');
     if(error) throw error;
+    if(Array.isArray(data)) data.sort((a,b)=> new Date(b.created_at) - new Date(a.created_at)); // newest first
     pendingDepositsData = data || [];
     if(!data || !data.length){
       listEl.innerHTML = `<div class="modal-note">لا توجد طلبات إضافة رصيد معلّقة حاليًا.</div>`;
@@ -5421,9 +5449,40 @@ async function loadPendingDeposits(){
           <div class="plan-desc">المبلغ المطلوب إضافته: ${fmt(r.amount,2)} ${t(r.currency==='USD'?'currencyUSD':'currencySAR')}</div>
           <div class="plan-desc">الهاتف: ${escHtml(r.phone) || '—'} · ${dateLabel}</div>
           <button class="modal-btn primary" style="margin-top:8px;" data-deposit-contacted-idx="${i}">📞 تواصلت مع العميل</button>
+          <button class="modal-btn" style="margin-top:8px;" data-deposit-add-idx="${i}">💰 إيداع ${fmt(r.amount,2)} ${r.currency==='USD'?'$':'ر.س'} في حساب العميل</button>
+          <div class="modal-note" data-deposit-msg="${i}" style="margin-top:6px;"></div>
         </div>`;
     }).join('');
     data.forEach((r,i)=>{
+      const aBtn = listEl.querySelector(`[data-deposit-add-idx="${i}"]`);
+      if(aBtn) aBtn.onclick = async ()=>{
+        const cur = r.currency==='USD' ? 'USD' : 'SAR', m = listEl.querySelector(`[data-deposit-msg="${i}"]`);
+        if(!confirm(`إيداع ${fmt(r.amount,2)} ${curSym(cur)} في رصيد ${r.email}؟`)) return;
+        aBtn.disabled = true;
+        try {
+          const { data: nb, error } = await supabaseClient.rpc('admin_add_balance', { target_email: r.email, amount: Math.abs(Number(r.amount)), p_currency: cur });
+          if(error) throw error;
+          m.style.color = 'var(--buy)'; m.textContent = `تم الإيداع. الرصيد الجديد: ${fmt(nb,2)} ${curSym(cur)}`;
+          aBtn.textContent = '✅ اتودّع';
+          if(currentUser && currentUser.email===r.email){ setBalFor(cur, Number(nb)); updateSummary(); }
+          logAdmin('add_balance', r.email, { amount: r.amount, currency: cur, source: 'deposit_request' });
+          // the money is in: mark the request as handled so it leaves the pending list
+          try {
+            const { error: mErr } = await supabaseClient.rpc('admin_mark_deposit_contacted', { request_id: r.id });
+            if(mErr) throw mErr;
+            pendingDepositsData = pendingDepositsData.filter(x=> x.id !== r.id);
+            setTimeout(()=>{
+              const card = aBtn.closest('.plan-card');
+              if(card) card.remove();
+              if(!listEl.querySelector('.plan-card')) listEl.innerHTML = `<div class="modal-note">لا توجد طلبات إضافة رصيد معلّقة حاليًا.</div>`;
+              updateAdminReqStats();
+            }, 1200);
+          } catch(mErr){
+            console.warn('mark deposit done failed:', mErr);
+            m.textContent += ' — لكن تعذّر تعليم الطلب كمنتهي، لا تودّع تاني.';
+          }
+        } catch(err){ aBtn.disabled = false; m.style.color = 'var(--sell)'; m.textContent = 'فشل الإيداع: ' + (err.message || 'حاول مرة أخرى'); }
+      };
       const btn = listEl.querySelector(`[data-deposit-contacted-idx="${i}"]`);
       if(btn) btn.onclick = async ()=>{
         btn.disabled = true;
@@ -5451,6 +5510,7 @@ async function loadPendingWithdrawals(){
   try {
     const { data, error } = await supabaseClient.rpc('admin_list_pending_withdrawal_requests');
     if(error) throw error;
+    if(Array.isArray(data)) data.sort((a,b)=> new Date(b.created_at) - new Date(a.created_at)); // newest first
     pendingWithdrawalsData = data || [];
     if(!data || !data.length){
       listEl.innerHTML = `<div class="modal-note">لا توجد طلبات سحب معلّقة حاليًا.</div>`;
@@ -5512,6 +5572,7 @@ async function loadPendingSupportRequests(){
   try {
     const { data, error } = await supabaseClient.rpc('admin_list_support_requests', { status_filter: 'open' });
     if(error) throw error;
+    if(Array.isArray(data)) data.sort((a,b)=> new Date(b.created_at) - new Date(a.created_at)); // newest first
     pendingSupportData = data || [];
     if(!data || !data.length){
       listEl.innerHTML = `<div class="modal-note">لا توجد طلبات دعم مفتوحة حاليًا.</div>`;
@@ -5558,6 +5619,7 @@ async function loadPendingBricsReservations(){
   try {
     const { data, error } = await supabaseClient.rpc('admin_list_pending_brics_reservations');
     if(error) throw error;
+    if(Array.isArray(data)) data.sort((a,b)=> new Date(b.created_at) - new Date(a.created_at)); // newest first
     pendingBricsData = data || [];
     if(!data || !data.length){
       listEl.innerHTML = `<div class="modal-note">لا توجد طلبات حجز BRICS معلّقة حاليًا.</div>`;
@@ -5603,39 +5665,6 @@ async function loadPendingBricsReservations(){
   } catch(err){
     listEl.innerHTML = `<div class="modal-note" style="color:var(--sell);">تعذّر تحميل طلبات الحجز: ${err.message || 'حاول مرة أخرى'}</div>`;
   }
-}
-function openAdminRequestsTrackingModal(){
-  openModal('📥 متابعة الطلبات', `
-    <div class="modal-note">طلبات الاشتراك الجديدة (pending) مباشرة من قاعدة البيانات — دون الاعتماد على وصول البريد الإلكتروني.</div>
-    <button class="modal-btn ghost" id="refreshPendingBtn" style="margin-top:6px;">🔄 تحديث القائمة</button>
-    <div id="pendingSubsList" style="margin-top:10px;display:flex;flex-direction:column;gap:10px;"></div>
-
-    <div style="border-top:1px solid var(--border);margin:18px 0 14px;"></div>
-
-    <div class="modal-note">طلبات كاش باك على الإيداع — عملاء يرغبون في إيداع رصيد واستفسروا عن نسبة الكاش باك.</div>
-    <button class="modal-btn ghost" id="refreshCashbackBtn" style="margin-top:6px;">🔄 تحديث القائمة</button>
-    <div id="pendingCashbackList" style="margin-top:10px;display:flex;flex-direction:column;gap:10px;"></div>
-
-    <div style="border-top:1px solid var(--border);margin:18px 0 14px;"></div>
-
-    <div class="modal-note">طلبات إضافة رصيد — عملاء مميزون يرغبون في إضافة رصيد لحسابهم.</div>
-    <button class="modal-btn ghost" id="refreshDepositsBtn" style="margin-top:6px;">🔄 تحديث القائمة</button>
-    <div id="pendingDepositsList" style="margin-top:10px;display:flex;flex-direction:column;gap:10px;"></div>
-
-    <div style="border-top:1px solid var(--border);margin:18px 0 14px;"></div>
-
-    <div class="modal-note">طلبات سحب — عملاء مميزون يرغبون في سحب رصيد من حسابهم.</div>
-    <button class="modal-btn ghost" id="refreshWithdrawalsBtn" style="margin-top:6px;">🔄 تحديث القائمة</button>
-    <div id="pendingWithdrawalsList" style="margin-top:10px;display:flex;flex-direction:column;gap:10px;"></div>
-  `);
-  loadPendingSubscriptions();
-  loadPendingCashback();
-  loadPendingDeposits();
-  loadPendingWithdrawals();
-  document.getElementById('refreshPendingBtn').onclick = loadPendingSubscriptions;
-  document.getElementById('refreshCashbackBtn').onclick = loadPendingCashback;
-  document.getElementById('refreshDepositsBtn').onclick = loadPendingDeposits;
-  document.getElementById('refreshWithdrawalsBtn').onclick = loadPendingWithdrawals;
 }
 function openAdminPaymentLinksModal(){
   openModal('🔗 روابط الدفع والاشتراك', `
@@ -6191,7 +6220,12 @@ function paintAdminDashPrices(){
       </tbody>
     </table></div>
   `;
-  document.getElementById('adminDashPriceSearch').oninput = (e)=>{ adminDashPriceSearch = e.target.value; paintAdminDashPrices(); };
+  document.getElementById('adminDashPriceSearch').oninput = (e)=>{
+    adminDashPriceSearch = e.target.value;
+    paintAdminDashPrices();
+    const n = document.getElementById('adminDashPriceSearch');
+    if(n){ n.focus(); try { n.setSelectionRange(n.value.length, n.value.length); } catch(err){} }
+  };
   document.querySelectorAll('[data-catf]').forEach(btn=>{
     btn.onclick = ()=>{ adminDashPriceFilter = btn.dataset.catf; paintAdminDashPrices(); };
   });
@@ -6781,6 +6815,7 @@ async function renderAdminDashRequests(){
   body.innerHTML = `
     <div class="admin-toolbar">
       <span style="font-size:12px;color:var(--text-dim);">كل الطلبات المعلّقة حاليًا</span>
+      <button class="modal-btn ghost" id="toggleAllReqBtn" style="width:auto;padding:8px 14px;">⬇️ عرض الكل</button>
       <button class="modal-btn ghost" id="exportRequestsCSVBtn" style="width:auto;padding:8px 14px;">⬇️ تصدير CSV</button>
     </div>
     <div class="admin-stat-grid" id="adminReqStatGrid">
@@ -6791,19 +6826,17 @@ async function renderAdminDashRequests(){
       <div class="admin-stat-card"><span class="num" id="statSupportNum">—</span><span class="lbl">طلبات دعم مفتوحة</span></div>
       <div class="admin-stat-card"><span class="num" id="statBricsNum">—</span><span class="lbl">طلبات حجز BRICS</span></div>
     </div>
-    <div class="admin-section-title">📥 طلبات الاشتراك</div>
-    <div id="pendingSubsList" style="display:flex;flex-direction:column;gap:10px;"></div>
-    <div class="admin-section-title">🎁 طلبات كاش باك</div>
-    <div id="pendingCashbackList" style="display:flex;flex-direction:column;gap:10px;"></div>
-    <div class="admin-section-title">📈 طلبات إيداع</div>
-    <div id="pendingDepositsList" style="display:flex;flex-direction:column;gap:10px;"></div>
-    <div class="admin-section-title">📉 طلبات سحب</div>
-    <div id="pendingWithdrawalsList" style="display:flex;flex-direction:column;gap:10px;"></div>
-    <div class="admin-section-title">💬 طلبات الدعم</div>
-    <div id="pendingSupportList" style="display:flex;flex-direction:column;gap:10px;"></div>
-    <div class="admin-section-title">🪙 طلبات حجز BRICS</div>
-    <div id="pendingBricsList" style="display:flex;flex-direction:column;gap:10px;"></div>
+    ${adminReqSections.map(([id, title])=> adminReqSectionHTML(id, title)).join('')}
   `;
+  body.querySelectorAll('[data-collapse]').forEach(h=>{
+    h.onclick = ()=> setAdminReqSectionOpen(h.dataset.collapse, !adminReqOpen[h.dataset.collapse]);
+  });
+  const allBtn = document.getElementById('toggleAllReqBtn');
+  allBtn.textContent = adminReqSections.every(([id])=> adminReqOpen[id]) ? '⬆️ إخفاء الكل' : '⬇️ عرض الكل';
+  allBtn.onclick = ()=>{
+    const openAll = !adminReqSections.every(([id])=> adminReqOpen[id]);
+    adminReqSections.forEach(([id])=> setAdminReqSectionOpen(id, openAll));
+  };
   await Promise.all([loadPendingSubscriptions(), loadPendingCashback(), loadPendingDeposits(), loadPendingWithdrawals(), loadPendingSupportRequests(), loadPendingBricsReservations()]);
   updateAdminReqStats();
   document.getElementById('exportRequestsCSVBtn').onclick = ()=>{
@@ -6825,6 +6858,33 @@ async function renderAdminDashRequests(){
     logAdmin('export_csv', null, { type:'pending_requests', count: rows.length });
   };
 }
+/* ---- collapsible request sections (newest first inside each) ---- */
+const adminReqOpen = {};   // list element id -> true when expanded (collapsed by default)
+const adminReqSections = [
+  ['pendingSubsList',        '📥 طلبات الاشتراك'],
+  ['pendingCashbackList',    '🎁 طلبات كاش باك'],
+  ['pendingDepositsList',    '📈 طلبات إيداع'],
+  ['pendingWithdrawalsList', '📉 طلبات سحب'],
+  ['pendingSupportList',     '💬 طلبات الدعم'],
+  ['pendingBricsList',       '🪙 طلبات حجز BRICS']
+];
+function adminReqSectionHTML(listId, title){
+  const open = !!adminReqOpen[listId];
+  return `<div class="admin-section-title" data-collapse="${listId}" style="cursor:pointer;user-select:none;">
+      <span data-arrow="${listId}" style="display:inline-block;width:16px;text-align:center;color:var(--text-dim);">${open ? '▾' : '◂'}</span>
+      <span>${title}</span>
+      <span id="cnt_${listId}" style="font-size:12px;font-weight:700;border-radius:10px;padding:1px 8px;background:var(--bg-panel);color:var(--text-dim);"></span>
+    </div>
+    <div id="${listId}" style="display:${open ? 'flex' : 'none'};flex-direction:column;gap:10px;"></div>`;
+}
+function setAdminReqSectionOpen(listId, open){
+  adminReqOpen[listId] = open;
+  const list = document.getElementById(listId), arrow = document.querySelector(`[data-arrow="${listId}"]`);
+  if(list) list.style.display = open ? 'flex' : 'none';
+  if(arrow) arrow.textContent = open ? '▾' : '◂';
+  const all = document.getElementById('toggleAllReqBtn');
+  if(all) all.textContent = adminReqSections.every(([id])=> adminReqOpen[id]) ? '⬆️ إخفاء الكل' : '⬇️ عرض الكل';
+}
 function updateAdminReqStats(){
   const countCards = (containerId)=>{
     const el = document.getElementById(containerId);
@@ -6844,6 +6904,14 @@ function updateAdminReqStats(){
       if(e) e.className = 'num ' + (Number(e.textContent)>0 ? 'warn' : '');
     });
   }
+  adminReqSections.forEach(([id])=>{
+    const badge = document.getElementById('cnt_' + id);
+    if(!badge) return;
+    const n = countCards(id);
+    badge.textContent = n;
+    badge.style.background = n > 0 ? 'var(--sell-dim)' : 'var(--bg-panel)';
+    badge.style.color = n > 0 ? 'var(--sell)' : 'var(--text-dim)';
+  });
 }
 
 /* ---- Tab: اللوحة (Users) ---- */
@@ -6869,16 +6937,7 @@ function paintAdminDashUsers(){
   const rows = adminDashUsersList.filter(u=> !q || u.email.toLowerCase().includes(q));
   const planOptionsHTML = subscriptionPlans.map(p=>`<option value="${p.id}">${t(p.nameKey)} — ${effectivePlanPrice(p)} ${planCurrencyLabel(p)}</option>`).join('');
   const quickAmounts = [100,500,1000,5000,10000];
-  body.innerHTML = `
-    <div class="admin-toolbar">
-      <input type="text" class="admin-search" id="adminDashUsersSearch" placeholder="ابحث بالإيميل..." value="${adminDashUsersSearch}">
-      <span style="font-size:12px;color:var(--text-dim);">إجمالي ${adminDashUsersList.length} مستخدم</span>
-      <button class="modal-btn ghost" id="exportUsersCSVBtn" style="width:auto;padding:8px 14px;">⬇️ تصدير CSV</button>
-    </div>
-    <div class="admin-table-wrap"><table class="admin-table">
-      <thead><tr><th></th><th>الإيميل</th><th>الرصيد</th><th>عدد الباقات</th><th></th></tr></thead>
-      <tbody>
-        ${rows.map(u=>{
+  const userRowsHTML = (list)=> list.map(u=>{
           const letter = (u.email||'?').charAt(0).toUpperCase();
           return `<tr data-userrow="${escHtml(u.email)}" style="cursor:pointer;">
             <td><div class="admin-avatar">${letter}</div></td>
@@ -6887,8 +6946,16 @@ function paintAdminDashUsers(){
             <td>${u.plan_count}</td>
             <td>${u.frozen ? `<span class="src-badge dly" style="color:var(--sell);background:var(--sell-dim);">🔒 مجمّد</span>` : ''}</td>
           </tr>`;
-        }).join('')}
-      </tbody>
+        }).join('');
+  body.innerHTML = `
+    <div class="admin-toolbar">
+      <input type="text" class="admin-search" id="adminDashUsersSearch" placeholder="ابحث بالإيميل..." value="${adminDashUsersSearch}">
+      <span style="font-size:12px;color:var(--text-dim);">إجمالي ${adminDashUsersList.length} مستخدم</span>
+      <button class="modal-btn ghost" id="exportUsersCSVBtn" style="width:auto;padding:8px 14px;">⬇️ تصدير CSV</button>
+    </div>
+    <div class="admin-table-wrap"><table class="admin-table">
+      <thead><tr><th></th><th>الإيميل</th><th>الرصيد</th><th>عدد الباقات</th><th></th></tr></thead>
+      <tbody id="adminUsersTbody">${userRowsHTML(rows)}</tbody>
     </table></div>
     <div style="font-size:11.5px;color:var(--text-dim);margin-top:6px;">اضغط على أي عميل لعرض تفاصيله الكاملة (الرصيد، الباقات، الصفقات، وتجميد الحساب).</div>
     <datalist id="platformEmailsList">${adminDashUsersList.map(u=>`<option value="${escHtml(u.email)}"></option>`).join('')}</datalist>
@@ -6969,7 +7036,17 @@ function paintAdminDashUsers(){
       <button class="modal-btn primary" id="adminUngiftSubmitBtn" style="margin-top:8px;width:100%;background:var(--sell);">خصم الكمية</button>
     </div>
   `;
-  document.getElementById('adminDashUsersSearch').oninput = (e)=>{ adminDashUsersSearch = e.target.value; paintAdminDashUsers(); };
+  const wireUserRows = ()=>{
+    document.querySelectorAll('#adminUsersTbody [data-userrow]').forEach(row=>{
+      row.onclick = ()=> openAdminUserDetail(row.dataset.userrow);
+    });
+  };
+  document.getElementById('adminDashUsersSearch').oninput = (e)=>{
+    adminDashUsersSearch = e.target.value;
+    const q2 = adminDashUsersSearch.trim().toLowerCase();
+    const tb = document.getElementById('adminUsersTbody');
+    if(tb){ tb.innerHTML = userRowsHTML(adminDashUsersList.filter(u=> !q2 || u.email.toLowerCase().includes(q2))); wireUserRows(); }
+  };
   document.getElementById('exportUsersCSVBtn').onclick = ()=>{
     if(!adminDashUsersList.length){ pushNotification('لا يوجد شيء للتصدير', 'لا يوجد عملاء بعد.'); return; }
     const headers = ['الإيميل','الرصيد','عدد الباقات','مجمّد؟'];
@@ -6977,9 +7054,7 @@ function paintAdminDashUsers(){
     downloadCSV(`قائمة_العملاء_${new Date().toISOString().slice(0,10)}.csv`, headers, dataRows);
     logAdmin('export_csv', null, { type:'users', count: adminDashUsersList.length });
   };
-  document.querySelectorAll('[data-userrow]').forEach(row=>{
-    row.onclick = ()=> openAdminUserDetail(row.dataset.userrow);
-  });
+  wireUserRows();
   wireQuickAmountButtons();
 
   document.getElementById('adminSubmitBtn').onclick = async ()=>{

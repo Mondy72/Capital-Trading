@@ -5460,28 +5460,21 @@ async function loadPendingDeposits(){
         if(!confirm(`إيداع ${fmt(r.amount,2)} ${curSym(cur)} في رصيد ${r.email}؟`)) return;
         aBtn.disabled = true;
         try {
-          const { data: nb, error } = await supabaseClient.rpc('admin_add_balance', { target_email: r.email, amount: Math.abs(Number(r.amount)), p_currency: cur });
+          const { data: nb, error } = await supabaseClient.rpc('admin_fulfill_deposit_request', { request_id: r.id });
           if(error) throw error;
           m.style.color = 'var(--buy)'; m.textContent = `تم الإيداع. الرصيد الجديد: ${fmt(nb,2)} ${curSym(cur)}`;
           aBtn.textContent = '✅ اتودّع';
           if(currentUser && currentUser.email===r.email){ setBalFor(cur, Number(nb)); updateSummary(); }
           logAdmin('add_balance', r.email, { amount: r.amount, currency: cur, source: 'deposit_request' });
-          // the money is in: mark the request as handled so it leaves the pending list
-          try {
-            const { error: mErr } = await supabaseClient.rpc('admin_mark_deposit_contacted', { request_id: r.id });
-            if(mErr) throw mErr;
-            pendingDepositsData = pendingDepositsData.filter(x=> x.id !== r.id);
-            setTimeout(()=>{
-              const card = aBtn.closest('.plan-card');
-              if(card) card.remove();
-              if(!listEl.querySelector('.plan-card')) listEl.innerHTML = `<div class="modal-note">لا توجد طلبات إضافة رصيد معلّقة حاليًا.</div>`;
-              updateAdminReqStats();
-            }, 1200);
-          } catch(mErr){
-            console.warn('mark deposit done failed:', mErr);
-            m.textContent += ' — لكن تعذّر تعليم الطلب كمنتهي، لا تودّع تاني.';
-          }
-        } catch(err){ aBtn.disabled = false; m.style.color = 'var(--sell)'; m.textContent = 'فشل الإيداع: ' + (err.message || 'حاول مرة أخرى'); }
+          // the server already marked the request as done: take it off the list
+          pendingDepositsData = pendingDepositsData.filter(x=> x.id !== r.id);
+          setTimeout(()=>{
+            const card = aBtn.closest('.plan-card');
+            if(card) card.remove();
+            if(!listEl.querySelector('.plan-card')) listEl.innerHTML = `<div class="modal-note">لا توجد طلبات إضافة رصيد معلّقة حاليًا.</div>`;
+            updateAdminReqStats();
+          }, 1200);
+        } catch(err){ aBtn.disabled = !!(/already handled/.test(err.message||'')); const already = /already handled/.test(err.message||''); m.style.color = 'var(--sell)'; m.textContent = already ? 'الطلب ده اتنفّذ قبل كده.' : 'فشل الإيداع: ' + (err.message || 'حاول مرة أخرى'); if(already) setTimeout(loadPendingDeposits, 1200); }
       };
       const btn = listEl.querySelector(`[data-deposit-contacted-idx="${i}"]`);
       if(btn) btn.onclick = async ()=>{
@@ -5537,13 +5530,21 @@ async function loadPendingWithdrawals(){
         if(!confirm(`خصم ${fmt(r.amount,2)} ${curSym(cur)} من رصيد ${r.email}؟`)) return;
         dBtn.disabled = true;
         try {
-          const { data: nb, error } = await supabaseClient.rpc('admin_add_balance', { target_email: r.email, amount: -Math.abs(Number(r.amount)), p_currency: cur });
+          const { data: nb, error } = await supabaseClient.rpc('admin_fulfill_withdrawal_request', { request_id: r.id });
           if(error) throw error;
           m.style.color = 'var(--buy)'; m.textContent = `تم الخصم. الرصيد الجديد: ${fmt(nb,2)} ${curSym(cur)}`;
           dBtn.textContent = '✅ اتخصم';
           if(currentUser && currentUser.email===r.email){ setBalFor(cur, Number(nb)); updateSummary(); }
           logAdmin('deduct_balance', r.email, { amount: r.amount, currency: cur, source: 'withdrawal_request' });
-        } catch(err){ dBtn.disabled = false; m.style.color = 'var(--sell)'; m.textContent = 'فشل الخصم: ' + (err.message || 'حاول مرة أخرى'); }
+          // the server already marked the request as done: take it off the list
+          pendingWithdrawalsData = pendingWithdrawalsData.filter(x=> x.id !== r.id);
+          setTimeout(()=>{
+            const card = dBtn.closest('.plan-card');
+            if(card) card.remove();
+            if(!listEl.querySelector('.plan-card')) listEl.innerHTML = `<div class="modal-note">لا توجد طلبات سحب معلّقة حاليًا.</div>`;
+            updateAdminReqStats();
+          }, 1200);
+        } catch(err){ const already = /already handled/.test(err.message||''); dBtn.disabled = already; m.style.color = 'var(--sell)'; m.textContent = already ? 'الطلب ده اتنفّذ قبل كده.' : 'فشل الخصم: ' + (err.message || 'حاول مرة أخرى'); if(already) setTimeout(loadPendingWithdrawals, 1200); }
       };
       const btn = listEl.querySelector(`[data-withdrawal-contacted-idx="${i}"]`);
       if(btn) btn.onclick = async ()=>{
@@ -6576,6 +6577,11 @@ function renderAdminDashPlans(){
         ${p.isBrics
           ? `<div style="font-size:12.5px;font-family:var(--font-mono);margin-top:4px;color:var(--text-dim);">بدون سعر — كارت حجز كمية مبدئي — <span>id: ${p.id}</span></div>`
           : `<div style="font-size:12.5px;font-family:var(--font-mono);margin-top:4px;">${p.price} ${p.currency==='USD'?'$':'﷼'} / شهريًا — <span style="color:var(--text-dim);">id: ${p.id}</span></div>`}
+        <div data-subs-plan="${p.id}" title="اضغط لعرض الحسابات" style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:4px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;cursor:pointer;user-select:none;">
+          <span>👥</span><strong class="plan-subs-count">…</strong><span style="color:var(--text-dim);">${p.isBrics ? 'عميل حاجز' : 'مشترك'}</span>
+          <span class="plan-subs-arrow" style="color:var(--text-dim);font-size:11px;">◂</span>
+        </div>
+        <div data-subs-list="${p.id}" style="display:none;margin-top:8px;"></div>
       </div>
       <div style="display:flex;gap:6px;flex-shrink:0;">
         ${p.isBrics?'':`<button class="admin-mini-btn plan-edit-btn" data-plan="${p.id}">✎ تعديل</button>`}
@@ -6615,6 +6621,10 @@ function renderAdminDashPlans(){
     <div id="planVisibilityList" style="display:flex;flex-direction:column;gap:8px;"></div>
   `;
   loadPlanVisibilityList();
+  loadPlanSubscriberCounts();
+  body.querySelectorAll('[data-subs-plan]').forEach(box=>{
+    box.onclick = ()=> togglePlanSubscribersList(box.dataset.subsPlan);
+  });
   document.getElementById('planHideBtn').onclick = async ()=>{
     const email = document.getElementById('planHideEmail').value.trim();
     const planId = document.getElementById('planHideSelect').value;
@@ -6653,6 +6663,57 @@ function renderAdminDashPlans(){
       }
     };
   });
+}
+async function togglePlanSubscribersList(planId){
+  const listEl = document.querySelector(`[data-subs-list="${planId}"]`);
+  const arrow = document.querySelector(`[data-subs-plan="${planId}"] .plan-subs-arrow`);
+  if(!listEl) return;
+  if(listEl.style.display !== 'none'){            // open -> close
+    listEl.style.display = 'none';
+    if(arrow) arrow.textContent = '◂';
+    return;
+  }
+  listEl.style.display = 'block';
+  if(arrow) arrow.textContent = '▾';
+  listEl.innerHTML = `<div class="modal-note">جاري التحميل...</div>`;
+  try {
+    const { data, error } = await supabaseClient.rpc('admin_plan_subscribers', { p_plan_id: planId });
+    if(error) throw error;
+    const rows = (data || []).slice().sort((a,b)=> new Date(b.subscribed_at) - new Date(a.subscribed_at));
+    if(!rows.length){
+      listEl.innerHTML = `<div class="modal-note">لا توجد حسابات في الباقة دي حاليًا.</div>`;
+      return;
+    }
+    const isBrics = planId === 'brics';
+    listEl.innerHTML = `<div style="display:flex;flex-direction:column;gap:6px;max-height:280px;overflow-y:auto;">` + rows.map(r=>{
+      const d = r.subscribed_at ? new Date(r.subscribed_at).toLocaleDateString('en-GB') : '';
+      const extra = isBrics
+        ? (r.quantity != null ? `الكمية: ${fmt(Number(r.quantity),2)}` : '')
+        : (r.price != null ? `${fmt(Number(r.price),2)} ${r.currency==='USD'?'$':'﷼'}` : '');
+      return `<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;background:var(--bg-panel);border:1px solid var(--border);border-radius:8px;font-size:12.5px;">
+        <span style="font-weight:600;word-break:break-all;">${escHtml(r.email)}</span>
+        <span style="color:var(--text-dim);font-family:var(--font-mono);font-size:11.5px;">${[extra, d].filter(Boolean).join(' · ')}</span>
+      </div>`;
+    }).join('') + `</div>`;
+  } catch(err){
+    console.warn('plan subscribers list failed:', err);
+    listEl.innerHTML = `<div class="modal-note" style="color:var(--sell);">تعذّر تحميل الحسابات: ${escHtml(err.message || 'حاول مرة أخرى')}</div>`;
+  }
+}
+async function loadPlanSubscriberCounts(){
+  try {
+    const { data, error } = await supabaseClient.rpc('admin_plan_subscriber_counts');
+    if(error) throw error;
+    const counts = {};
+    (data || []).forEach(r=>{ counts[r.plan] = r.subscribers; });
+    document.querySelectorAll('[data-subs-plan]').forEach(box=>{
+      const n = box.querySelector('.plan-subs-count');
+      if(n) n.textContent = counts[box.dataset.subsPlan] || 0;
+    });
+  } catch(err){
+    console.warn('plan subscriber counts failed:', err);
+    document.querySelectorAll('.plan-subs-count').forEach(n=>{ n.textContent = '—'; });
+  }
 }
 async function loadPlanVisibilityList(){
   const el = document.getElementById('planVisibilityList');

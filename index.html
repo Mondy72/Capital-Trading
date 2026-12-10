@@ -56,7 +56,7 @@
   body{-webkit-font-smoothing:antialiased;overflow-x:hidden;}
   ::selection{background:var(--accent-dim);color:var(--accent);}
   a{color:inherit;text-decoration:none;}
-  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;-webkit-tap-highlight-color:transparent;}
   input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
 
   /* ===== layout shell ===== */
@@ -1553,8 +1553,8 @@ const translations = {
 "notifPlanShowsNow": "تظهر الآن في حسابك.",
 "notifPlanAskAdmin": "راجع الإدارة إن كان هذا غير متوقع.",
 "notifSignupDetail": "تحقق من بريدك لإكمال التسجيل.",
-"fundsTitle": "صناديق الاستثمار",
-"fundsMenuLabel": "صناديق الاستثمار",
+"fundsTitle": "شهادات الاستثمار",
+"fundsMenuLabel": "شهادات الاستثمار",
 "fundsStripMore": "اعرف أكثر",
 "fundsMoreBtn": "الاطلاع على المزيد",
 "fundsBackBtn": "رجوع",
@@ -1993,8 +1993,8 @@ const translations = {
 "notifPlanShowsNow": "It is now live in your account.",
 "notifPlanAskAdmin": "Contact support if this was unexpected.",
 "notifSignupDetail": "Check your email to finish signing up.",
-"fundsTitle": "Investment funds",
-"fundsMenuLabel": "Investment funds",
+"fundsTitle": "Investment certificates",
+"fundsMenuLabel": "Investment certificates",
 "fundsStripMore": "Learn more",
 "fundsMoreBtn": "See the certificates",
 "fundsBackBtn": "Back",
@@ -7574,9 +7574,9 @@ async function renderAdminDashFunds(){
       <textarea class="field-input" rows="4" dir="ltr" id="fundsIntroBodyEn">${escHtml(iv(3,''))}</textarea>
       <div class="admin-fund-grid">
         <div><label class="admin-fund-label">نص الشريط بالعربية</label>
-          <input class="field-input" id="fundsStripAr" value="${escHtml(iv(4,'صناديق الاستثمار المتاحة حالياً'))}"></div>
+          <input class="field-input" id="fundsStripAr" value="${escHtml(iv(4,'شهادات الاستثمار المتاحة حاليًا'))}"></div>
         <div><label class="admin-fund-label">نص الشريط بالإنجليزية</label>
-          <input class="field-input" id="fundsStripEn" dir="ltr" value="${escHtml(iv(5,'Investment funds are available now'))}"></div>
+          <input class="field-input" id="fundsStripEn" dir="ltr" value="${escHtml(iv(5,'Investment certificates are available now'))}"></div>
       </div>
       <label class="admin-fund-label">الشريط ظاهر للعملاء؟</label>
       <select class="field-input" id="fundsStripEnabled">
@@ -9924,7 +9924,7 @@ let fundsIntro = {
   body_ar: 'محفظة استثمارية مُدارة تجمع بين استقرار الذهب والفضة وقوة نمو البيتكوين بتوزيع متوازن، مع صرف شهري من صافي الأرباح المحققة دون الحاجة لمتابعة السوق يوميًا (تخضع قيمة المحفظة لتقلبات السوق).',
   body_en: 'A managed portfolio that pairs the stability of gold and silver with the growth of bitcoin in a balanced mix, paying monthly from net realised profits with no daily market watching (portfolio value is subject to market swings).'
 };
-let fundsStrip = { text_ar:'صناديق الاستثمار المتاحة حالياً', text_en:'Investment funds are available now', enabled:true };
+let fundsStrip = { text_ar:'شهادات الاستثمار المتاحة حاليًا', text_en:'Investment certificates are available now', enabled:true };
 
 function fundName(f){ return lang==='en' ? (f.name_en || f.name_ar || '') : (f.name_ar || f.name_en || ''); }
 function fundDesc(f){ return lang==='en' ? (f.desc_en || f.desc_ar || '') : (f.desc_ar || f.desc_en || ''); }
@@ -9967,6 +9967,9 @@ async function loadInvestmentFunds(){
     keys.forEach((k,i)=>{
       const v = vals[i];
       if(v === null || v === undefined || v === '') return;
+      // Treat only the pre-certificate default as unset; preserve any admin-customized text.
+      if(k === 'funds_strip_text_ar' && v === 'صناديق الاستثمار المتاحة حالياً') return;
+      if(k === 'funds_strip_text_en' && v === 'Investment funds are available now') return;
       if(k === 'funds_intro_title_ar') fundsIntro.title_ar = v;
       if(k === 'funds_intro_title_en') fundsIntro.title_en = v;
       if(k === 'funds_intro_body_ar')  fundsIntro.body_ar  = v;
@@ -10758,6 +10761,11 @@ function renderAdminStockPricesModal(){
         await loadUserNotifications();
       } catch(err){
         console.warn('could not load user notifications:', err);
+      }
+      try {
+        await loadInvestmentFunds();
+      } catch(err){
+        console.warn('could not load investment funds:', err);
       }
       updateSummary();
       renderMenuDropdown();

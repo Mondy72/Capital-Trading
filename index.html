@@ -171,6 +171,7 @@
   @media (max-width:520px){ .pd-grid{grid-template-columns:1fr;} }
   .pd-dial-badge{display:flex;align-items:center;justify-content:center;padding:0 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-panel-raised);font-family:var(--font-mono);font-size:13px;color:var(--text-dim);white-space:nowrap;}
   .field-input.pd-text{text-align:start;font-family:var(--font-body);font-size:14.5px;}
+  .field-input.pd-missing{border-color:var(--sell)!important;box-shadow:0 0 0 3px rgba(220,38,38,.12);}
   .auth-body .field-input{border-radius:10px;padding:13px 14px;border-width:1.5px;}
   .auth-body .field-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim);}
   .stepper{display:flex;align-items:center;gap:8px;}
@@ -209,15 +210,16 @@
   .summary-label{font-size:11.5px;color:var(--text-dim);margin-bottom:4px;display:flex;align-items:center;gap:5px;}
   .summary-value{font-family:var(--font-mono);font-weight:600;font-size:15px;}
   .summary-value.accent{color:var(--accent);}
-  .balance-add-ico{
-    display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;
-    background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 65%, #000000));
-    color:#fff;font-size:12px;font-weight:700;line-height:1;cursor:pointer;flex-shrink:0;
-    box-shadow:0 1px 4px rgba(0,0,0,.2);
-    transition:transform .15s ease, box-shadow .15s ease, filter .15s ease;
+  .balance-actions{display:flex;gap:8px;padding:10px 14px;background:var(--bg-panel);border-top:1px solid var(--border-soft);}
+  .balance-act-btn{
+    flex:1;min-width:0;padding:12px 10px;border-radius:999px;font-family:inherit;font-size:14.5px;font-weight:800;line-height:1;cursor:pointer;
+    transition:transform .15s ease, filter .15s ease, box-shadow .15s ease;
   }
-  .balance-add-ico:hover{transform:scale(1.15);box-shadow:0 2px 6px rgba(0,0,0,.25);filter:brightness(1.08);}
-  .balance-add-ico:active{transform:scale(.88);}
+  .balance-act-btn.dep{border:1px solid transparent;color:#fff;background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 65%, #000000));box-shadow:0 3px 10px rgba(0,182,126,.28);}
+  .balance-act-btn.wd{border:1.5px solid rgba(220,53,69,.35);color:#DC3545;background:rgba(220,53,69,.09);}
+  .balance-act-btn.trf{border:1.5px solid rgba(37,99,235,.32);color:#2563EB;background:rgba(37,99,235,.09);font-size:13.5px;}
+  .balance-act-btn:hover{filter:brightness(1.08);transform:translateY(-1px);}
+  .balance-act-btn:active{transform:scale(.96);}
   .currency-toggle{display:flex;gap:8px;margin-top:4px;}
   .currency-toggle-btn{flex:1;padding:9px 10px;border-radius:9px;border:1.5px solid var(--border);background:var(--bg-panel-raised);color:var(--text-dim);font-size:13.5px;font-weight:600;cursor:pointer;transition:all .15s ease;text-align:center;}
   .currency-toggle-btn.active{border-color:var(--accent);background:color-mix(in srgb, var(--accent) 14%, var(--bg-panel-raised));color:var(--accent);}
@@ -565,6 +567,114 @@
   .auth-name-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
   @media (max-width:380px){ .auth-name-row{grid-template-columns:1fr;} }
 </style>
+<style id="polish-p235">
+/* ===== P2 position table ===== */
+table.positions{font-size:12.5px;border-collapse:separate;border-spacing:0;}
+table.positions thead th{background:#F7F9FB;color:var(--text-muted);font-family:var(--font-body);font-weight:600;font-size:11.5px;padding:9px 16px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap;}
+table.positions thead th .info-ico{width:13px;height:13px;font-size:9px;opacity:.6;}
+table.positions thead th div{font-size:10.5px !important;color:var(--text-dim) !important;margin-top:1px !important;font-weight:500 !important;}
+table.positions td{padding:11px 16px;text-align:right;border-bottom:1px solid var(--border-soft);font-variant-numeric:tabular-nums;vertical-align:middle;}
+table.positions tbody tr:last-child td{border-bottom:none;}
+#positionsBody td:nth-child(3),#positionsBody td:nth-child(4),#positionsBody td:nth-child(5),#positionsBody td:nth-child(6),#historyBody td:nth-child(3),#historyBody td:nth-child(4),#historyBody td:nth-child(5),#historyBody td:nth-child(6),#historyBody td:nth-child(7){direction:ltr;unicode-bidi:isolate;text-align:right;}
+#positionsBody td:first-child,#historyBody td:first-child{direction:rtl;font-weight:600;color:var(--text-primary);}
+#positionsBody td:nth-child(6) div,#historyBody td:nth-child(6) div{font-size:11px !important;opacity:.85;margin-top:1px !important;}
+.type-badge{font-size:10.5px;padding:3px 9px;border-radius:6px;font-weight:600;}
+.position-row.active-row{background:#F2FBF7;box-shadow:inset -3px 0 0 var(--accent);}
+table.positions tbody tr:hover td{background:#FAFBFD;}
+table.positions tbody tr.active-row:hover td{background:#EFFAF5;}
+
+/* ===== P3 order ticket card ===== */
+/* P3: the order ticket becomes a self-contained card that ends with its content */
+.main-grid{align-items:start;background:var(--bg-void);}
+.order-col{
+  background:var(--bg-panel);margin:16px 16px 16px 16px;padding:16px;
+  border:1px solid var(--border);border-radius:14px;
+  box-shadow:0 2px 4px rgba(24,34,51,.05),0 12px 28px rgba(24,34,51,.07);
+  gap:13px;
+}
+.order-col .field-label{font-size:11.5px;color:var(--text-muted);margin-bottom:6px;}
+.order-col .field-input{height:42px;padding:0 12px;font-size:13.5px;border-radius:9px;}
+.order-col .stepper{gap:6px;}
+.order-col .step-btn{height:42px;width:38px;border-radius:9px;font-size:15px;}
+.order-col .quick-amounts{gap:6px;margin:6px 0 0;}
+.order-col .qa-btn{padding:8px 2px;font-size:11px;border-radius:7px;background:transparent;}
+.order-col .order-estimate{font-size:11px;margin:4px 0 0;padding-top:8px;border-top:1px dashed var(--border-soft);}
+.order-col .divider{height:1px;background:var(--border-soft);margin:2px 0;}
+.order-col .toggle-row label{font-size:12px;color:var(--text-muted);display:inline-flex;align-items:center;gap:7px;}
+.order-col .spread-info{font-size:11px;color:var(--text-muted);padding:1px 0;}
+.order-col .trade-buttons{gap:8px;margin-top:6px;padding-top:14px;border-top:1px solid var(--border-soft);}
+.order-col .trade-btn{padding:14px 8px;border-radius:11px;font-size:15.5px;}
+.order-col .trade-btn small{font-size:11.5px;}
+.order-col .field-input:disabled{background:var(--bg-void);border-style:dashed;border-color:#DCE3EC;color:var(--text-dim);}
+.order-col .checkbox{width:15px;height:15px;}
+
+/* ===== P5 chart header ===== */
+/* P5: the live price leads the chart header */
+.chart-header{padding:12px 22px;background:var(--bg-panel);border-bottom:1px solid var(--border);}
+.symbol-badge{width:36px;height:36px;border-radius:10px;font-size:17px;}
+.symbol-name{font-size:12.5px;font-weight:700;color:var(--text-muted);letter-spacing:.3px;}
+.symbol-price{display:flex;align-items:center;gap:12px;margin-top:2px;font-size:15px;color:var(--text-primary);}
+#chartSymbolPrice{font-family:var(--font-mono);font-size:23px;font-weight:600;letter-spacing:-.8px;direction:ltr;unicode-bidi:isolate;color:var(--text-primary);}
+.live-pulse{font-size:10.5px;padding:0;border-radius:0;background:transparent;color:var(--text-muted);}
+.live-pulse.simulated{background:transparent;}
+.live-pulse .ring{width:6px;height:6px;}
+.timeframes{background:var(--bg-panel-raised);border:1px solid var(--border);border-radius:9px;padding:3px;gap:2px;}
+.tf-btn{background:transparent;border:none;border-radius:6px;padding:5px 11px;font-size:11.5px;color:var(--text-muted);}
+.tf-btn.active{background:#fff;color:var(--text-primary);font-weight:600;box-shadow:0 1px 2px rgba(24,34,51,.14);}
+.tf-btn:hover:not(.active){color:var(--text-primary);}
+</style>
+<style id="cp-funds-style">
+/* ---- Investment funds (strip + page + admin) ---- */
+/* the admin overlay is dark, the request card is a light panel so it stays readable */
+#pendingFundsList .plan-card,#settledFundsList .plan-card{background:#fff;border:1px solid rgba(11,16,32,.10);box-shadow:0 2px 8px rgba(11,16,32,.08);}
+#pendingFundsList .plan-card .plan-name,#settledFundsList .plan-card .plan-name{color:#0b1020;}
+#pendingFundsList .plan-card .plan-desc,#settledFundsList .plan-card .plan-desc{color:#4a5266;}
+/* ---- card frames: the BRICS frame in gold / silver, plus the featured green ---- */
+.plan-card.fund-card{border:1.5px solid transparent;
+  background:linear-gradient(var(--bg-panel-raised),var(--bg-panel-raised)) padding-box,
+             linear-gradient(135deg,var(--fc1),var(--fc2) 45%,var(--fc3)) border-box;
+  box-shadow:0 0 0 1px var(--fcring),0 10px 28px var(--fcshadow);
+  overflow:hidden;isolation:isolate;}
+.plan-card.fund-card::before{content:'';position:absolute;top:-80px;inset-inline-end:-80px;width:160px;height:160px;z-index:-1;
+  background:radial-gradient(circle,var(--fcglow),transparent 70%);pointer-events:none;}
+.plan-card.fund-card .plan-name{display:flex;align-items:center;gap:7px;font-size:15.5px;
+  background:linear-gradient(90deg,var(--fc1),var(--fc2) 55%,var(--fc1));
+  -webkit-background-clip:text;background-clip:text;color:transparent;}
+.plan-card.fund-card .plan-price{color:var(--fc1);}
+.plan-card.fund-card .plan-btn{background:linear-gradient(135deg,var(--fc1),var(--fc3)) !important;color:var(--fcbtn) !important;border:none !important;}
+.plan-card.fund-card .plan-btn:disabled{filter:grayscale(.4);opacity:.7;}
+.plan-card.fund-card .plan-badge{top:8px;background:linear-gradient(135deg,var(--fc1),var(--fc3));color:var(--fcbtn);}
+.plan-card.fund-card.featured{padding-top:28px;}
+.plan-card.fund-card.gold{--fc1:#D4AF37;--fc2:#F5D580;--fc3:#B8860B;--fcbtn:#241a02;--fcring:rgba(212,175,55,.12);--fcshadow:rgba(212,175,55,.14);--fcglow:rgba(212,175,55,.28);}
+.plan-card.fund-card.silver{--fc1:#71818F;--fc2:#C3D0DC;--fc3:#55636F;--fcbtn:#F7FAFD;--fcring:rgba(113,129,143,.12);--fcshadow:rgba(113,129,143,.14);--fcglow:rgba(113,129,143,.28);}
+.plan-card.fund-card.green{--fc1:#00B67E;--fc2:#57DFAE;--fc3:#00805A;--fcbtn:#04140D;--fcring:rgba(0,182,126,.12);--fcshadow:rgba(0,182,126,.14);--fcglow:rgba(0,182,126,.28);}
+.plan-card.fund-card.bronze{--fc1:#B0703A;--fc2:#DCA96F;--fc3:#8A5222;--fcbtn:#FFF6EC;--fcring:rgba(176,112,58,.12);--fcshadow:rgba(176,112,58,.14);--fcglow:rgba(176,112,58,.28);}
+
+#fundsStripHost{margin:0 0 6px;}
+.funds-strip{display:flex;align-items:center;gap:8px;background:var(--bg-panel-raised);border:1px solid var(--border);border-radius:10px;padding:4px 8px;}
+.funds-strip-main{display:flex;align-items:center;gap:8px;flex:1;min-width:0;background:none;border:0;padding:4px 2px;cursor:pointer;text-align:start;font-family:inherit;}
+.funds-strip-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto;}
+.funds-strip-text{font-size:12.5px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.funds-strip-more{font-size:11.5px;color:var(--accent);white-space:nowrap;flex:0 0 auto;}
+.funds-strip-x{background:none;border:0;color:var(--text-dim);font-size:13px;cursor:pointer;padding:2px 4px;flex:0 0 auto;line-height:1;}
+.funds-intro{border:1px solid var(--border);border-radius:12px;padding:14px;background:var(--bg-panel-raised);}
+.funds-intro-title{font-family:var(--font-display);font-weight:800;font-size:15px;margin-bottom:8px;line-height:1.7;}
+.funds-intro-body{font-size:13px;color:var(--text-muted);line-height:1.95;}
+.fund-share{font-size:12px;color:var(--text-dim);margin:-4px 0 10px;}
+.admin-fund-panel{border:1px solid var(--border);border-radius:12px;padding:12px;margin:12px 0;background:var(--bg-panel);}
+.admin-fund-card{border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0;background:var(--bg-panel-raised);}
+.admin-fund-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.admin-fund-id{font-family:var(--font-mono);font-size:11px;color:var(--text-dim);flex:1;word-break:break-all;}
+.admin-fund-flag{font-size:11px;padding:2px 8px;border-radius:8px;background:var(--bg-panel);color:var(--text-dim);}
+.admin-fund-flag.on{color:var(--buy);}
+.admin-fund-flag.off{color:var(--sell);}
+.admin-fund-flag.feat{color:var(--amber);}
+.admin-fund-label{display:block;font-size:11.5px;font-weight:700;color:var(--text-dim);margin:8px 0 4px;}
+.admin-fund-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.admin-fund-actions{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap;}
+.admin-fund-hidden-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border-soft);font-size:12.5px;}
+@media (max-width:720px){ .admin-fund-grid{grid-template-columns:1fr;} }
+</style>
 </head>
 <body>
 <noscript>
@@ -609,6 +719,9 @@
       </div>
     </div>
   </header>
+
+  <!-- Investment funds promo strip (admin-controlled, dismissible) -->
+  <div id="fundsStripHost" style="display:none;"></div>
 
   <!-- Ticker strip -->
   <div class="ticker-wrap">
@@ -741,22 +854,24 @@
   <!-- Summary bar -->
   <div class="summary-title" style="padding:6px 14px 2px;font-size:13px;font-weight:700;color:var(--text-dim);">💰 الرصيد بالريال السعودي (ر.س)</div>
   <div class="summary-bar">
-    <div class="summary-item"><div class="summary-label"><span data-i18n="balance">الرصيد</span><span class="info-ico" data-info="infoBalance">؟</span><span class="balance-add-ico" id="balanceAddBtn" title="إضافة رصيد">+</span><span class="balance-add-ico" id="balanceWithdrawBtn" title="طلب سحب">−</span></div><div class="summary-value"><span id="sumBalance">0.00</span></div></div>
+    <div class="summary-item"><div class="summary-label"><span data-i18n="balance">الرصيد</span><span class="info-ico" data-info="infoBalance">؟</span></div><div class="summary-value"><span id="sumBalance">0.00</span></div></div>
     <div class="summary-item"><div class="summary-label"><span data-i18n="floatingPnl">الأرباح العائمة</span><span class="info-ico" data-info="infoFloatingPnl">؟</span></div><div class="summary-value" id="sumPnl">0.00</div></div>
     <div class="summary-item"><div class="summary-label"><span data-i18n="equity">الحقوق (Equity)</span><span class="info-ico" data-info="infoEquity">؟</span></div><div class="summary-value accent" id="sumEquity">0.00</div></div>
     <div class="summary-item"><div class="summary-label"><span data-i18n="usedMargin">الهامش المستخدم</span><span class="info-ico" data-info="infoUsedMargin">؟</span></div><div class="summary-value" id="sumMargin">0.00</div></div>
     <div class="summary-item"><div class="summary-label"><span data-i18n="freeMargin">الهامش الحر</span><span class="info-ico" data-info="infoFreeMargin">؟</span></div><div class="summary-value" id="sumFreeMargin">0.00</div></div>
     <div class="summary-item"><div class="summary-label"><span data-i18n="marginLevel">مستوى الهامش</span><span class="info-ico" data-info="infoMarginLevel">؟</span></div><div class="summary-value" id="sumMarginLevel">—</div></div>
   </div>
+  <div class="balance-actions"><button type="button" class="balance-act-btn dep" id="balanceAddBtn" data-i18n="balDepositBtn">إيداع</button><button type="button" class="balance-act-btn wd" id="balanceWithdrawBtn" data-i18n="balWithdrawBtn">سحب</button><button type="button" class="balance-act-btn trf" id="balanceTransferBtn" data-i18n="balTransferToUsdBtn">تحويل إلى دولار</button></div>
   <div class="summary-title" style="padding:6px 14px 2px;font-size:13px;font-weight:700;color:var(--text-dim);">💵 الرصيد بالدولار ($)</div>
   <div class="summary-bar">
-    <div class="summary-item"><div class="summary-label"><span data-i18n="balance">الرصيد</span><span class="info-ico" data-info="infoBalance">؟</span><span class="balance-add-ico" id="balanceAddBtnU" title="إضافة رصيد دولار">+</span><span class="balance-add-ico" id="balanceWithdrawBtnU" title="طلب سحب دولار">−</span></div><div class="summary-value"><span id="sumBalanceU">0.00</span></div></div>
+    <div class="summary-item"><div class="summary-label"><span data-i18n="balance">الرصيد</span><span class="info-ico" data-info="infoBalance">؟</span></div><div class="summary-value"><span id="sumBalanceU">0.00</span></div></div>
     <div class="summary-item"><div class="summary-label"><span data-i18n="floatingPnl">الأرباح العائمة</span><span class="info-ico" data-info="infoFloatingPnl">؟</span></div><div class="summary-value" id="sumPnlU">0.00</div></div>
     <div class="summary-item"><div class="summary-label"><span data-i18n="equity">الحقوق (Equity)</span><span class="info-ico" data-info="infoEquity">؟</span></div><div class="summary-value accent" id="sumEquityU">0.00</div></div>
     <div class="summary-item"><div class="summary-label"><span data-i18n="usedMargin">الهامش المستخدم</span><span class="info-ico" data-info="infoUsedMargin">؟</span></div><div class="summary-value" id="sumMarginU">0.00</div></div>
     <div class="summary-item"><div class="summary-label"><span data-i18n="freeMargin">الهامش الحر</span><span class="info-ico" data-info="infoFreeMargin">؟</span></div><div class="summary-value" id="sumFreeMarginU">0.00</div></div>
     <div class="summary-item"><div class="summary-label"><span data-i18n="marginLevel">مستوى الهامش</span><span class="info-ico" data-info="infoMarginLevel">؟</span></div><div class="summary-value" id="sumMarginLevelU">—</div></div>
   </div>
+  <div class="balance-actions"><button type="button" class="balance-act-btn dep" id="balanceAddBtnU" data-i18n="balDepositBtn">إيداع</button><button type="button" class="balance-act-btn wd" id="balanceWithdrawBtnU" data-i18n="balWithdrawBtn">سحب</button><button type="button" class="balance-act-btn trf" id="balanceTransferBtnU" data-i18n="balTransferToSarBtn">تحويل إلى ريال</button></div>
 </div>
 
 <div class="modal-overlay" id="modalOverlay">
@@ -1341,6 +1456,7 @@ function admCur(id){ const e = document.getElementById(id); return e && e.value=
 function dualFmt(sar, usd, d){ return `${fmt(sar,d)} ر.س · ${fmt(usd||0,d)} $`; }
 
 function fmt(n, d){ return Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function fmtSigned(v, d){ return '\u2066' + (v>=0?'+':'') + fmt(v, d) + '\u2069'; }
 // Escapes user-supplied text before it goes into an innerHTML template (admin panels
 // render emails, phone numbers, addresses, support messages, etc. that come straight
 // from users — this stops someone typing HTML/script into one of those fields from
@@ -1412,6 +1528,45 @@ const translations = {
 "volUnitCoin": "الحجم (عملة)",
 "volUnitShare": "الحجم (سهم)",
 "volUnitContract": "الحجم (عقد)",
+"unitShare": "سهم",
+"unitLot": "لوت",
+"unitCoin": "عملة",
+"unitContract": "عقد",
+"lblExecPrice": "سعر التنفيذ",
+"lblTotal": "الإجمالي",
+"lblOpenAt": "فتح",
+"lblCloseAt": "إغلاق",
+"lblTargetMark": "(الهدف)",
+"lblStopMark": "(الوقف)",
+"notifOpenBuy": "تم فتح صفقة شراء",
+"notifCloseSell": "تم إغلاق صفقة بيع",
+"notifOpenContract": "تم فتح عقد شراء",
+"notifCloseContract": "تم إغلاق عقد بيع",
+"notifContractWord": "عقد",
+"notifPlanGrantedTitle": "تم تفعيل {plan}",
+"notifPlanRevokedTitle": "تم إلغاء {plan}",
+"notifStatusActive": "الحالة: مفعّلة",
+"notifStatusApproved": "الحالة: تمت الموافقة",
+"notifStatusRevoked": "الحالة: ملغاة",
+"notifStatusPending": "قيد المراجعة",
+"notifStatusAwaiting": "بانتظار موافقة الإدارة",
+"notifPlanShowsNow": "تظهر الآن في حسابك.",
+"notifPlanAskAdmin": "راجع الإدارة إن كان هذا غير متوقع.",
+"notifSignupDetail": "تحقق من بريدك لإكمال التسجيل.",
+"fundsTitle": "صناديق الاستثمار",
+"fundsMenuLabel": "صناديق الاستثمار",
+"fundsStripMore": "اعرف أكثر",
+"fundsMoreBtn": "الاطلاع على المزيد",
+"fundsBackBtn": "رجوع",
+"fundsChooseTitle": "اختر شهادتك",
+"fundsRequestBtn": "اطلب الشهادة",
+"fundsAlreadyRequested": "تم إرسال طلبك",
+"fundsShareLabel": "حصة الأرباح",
+"fundsConfirmTitle": "تأكيد طلب الشهادة",
+"fundsConfirmMsg": "ستتقدم بطلب «{fund}» برأس مال {capital} وحصة أرباح {share} من صافي الأرباح المحققة. أدخل رقم هاتفك وسيتواصل معك فريق الإدارة.",
+"fundsSuccessTitle": "تم إرسال طلب الشهادة",
+"fundsSuccessMsg": "استلمنا طلبك على «{fund}». ستراجعه الإدارة وتتواصل معك.",
+"fundsUnavailableMsg": "لا توجد شهادات متاحة حاليًا.",
 "wholeShareMsg": "تُباع الأسهم بالسهم الكامل فقط (دون كسور).",
 "persistFailedMsg": "حدثت مشكلة أثناء حفظ العملية على الخادم، يُرجى المحاولة مرة أخرى بعد قليل.",
 "persistFailedRetryMsg": "فشل تحديث العملية على الخادم. يرجى تحديث الصفحة والتأكد من صفقاتك.",
@@ -1456,7 +1611,7 @@ const translations = {
 "forgotPasswordLink": "نسيت كلمة المرور؟",
 "forgotTitle": "استعادة كلمة المرور",
 "forgotIntro": "أدخل بريدك الإلكتروني، وسنرسل إليك رمز تحقق مكوّنًا من أرقام لتتمكن من تعيين كلمة مرور جديدة.",
-"sendCodeBtn": "إرسال كود التحقق",
+"sendCodeBtn": "إرسال رمز التحقق",
 "backToLoginLink": "الرجوع لتسجيل الدخول",
 "resetTitle": "كلمة مرور جديدة",
 "resetIntro": "أرسلنا رمز التحقق إلى",
@@ -1464,15 +1619,15 @@ const translations = {
 "resetBtn": "تأكيد كلمة المرور الجديدة",
 "authAsideHeadline": "تداول الأسهم السعودية والعالمية <em>بثقة</em>، من مكان واحد.",
 "authAsideFeat1": "أسعار حية للأسهم السعودية والعالمية والعملات الرقمية",
-"authAsideFeat2": "حساب تجريبي مجاني للتدرّب من غير أي مخاطرة",
+"authAsideFeat2": "حساب تجريبي مجاني للتدرّب دون أي مخاطرة",
 "authAsideFeat3": "تنفيذ فوري وتتبع كامل لأرباحك وخسائرك",
 "authAsideFooter": "بياناتك محمية ومشفّرة بالكامل.",
 "verifyTitle": "تأكيد البريد الإلكتروني",
 "verifyIntro": "أرسلنا إليك رمز تحقق مكوّنًا من أرقام على بريدك الإلكتروني. أدخله هنا لتفعيل حسابك.",
-"verifyCodeLabel": "كود التحقق",
-"verifyBtn": "تأكيد الكود",
-"resendCodeLink": "لم يوصلني الكود — إعادة الإرسال",
-"resendSentMsg": "تم إرسال كود جديد إلى بريدك",
+"verifyCodeLabel": "رمز التحقق",
+"verifyBtn": "تأكيد الرمز",
+"resendCodeLink": "لم يصلني الرمز — إعادة الإرسال",
+"resendSentMsg": "تم إرسال رمز جديد إلى بريدك",
 "verifyErrorMsg": "الرمز غير صحيح أو منتهي الصلاحية، يرجى المحاولة مرة أخرى",
 "authGenericError": "حدث خطأ، يرجى التأكد من البيانات والمحاولة مرة أخرى",
 "authLoadingWord": "جاري التحميل...",
@@ -1488,7 +1643,7 @@ const translations = {
 "loginScreenTitle": "تسجيل الدخول — كابيتال برو",
 "loginScreenNote": "سجّلت خروجك بنجاح. سجّل دخولك للمتابعة إلى حسابك.",
 "pdScreenTitle": "استكمال البيانات الشخصية",
-"pdScreenSub": "خطوة أخيرة قبل ما تدخل حسابك — البيانات دي مطلوبة لإكمال فتح الحساب.",
+"pdScreenSub": "خطوة أخيرة قبل الدخول إلى حسابك — هذه البيانات مطلوبة لإكمال فتح الحساب.",
 "pdBirthCountry": "بلد الميلاد",
 "pdBirthCity": "مدينة الميلاد",
 "pdBirthCityPlaceholder": "اختر بلد الميلاد أولًا",
@@ -1509,7 +1664,7 @@ const translations = {
 "pdAltPhone": "رقم إضافي (اختياري)",
 "pdSelectPlaceholder": "اختر...",
 "pdLockedNote": "لا يمكن تعديل هذا الحقل بعد حفظه.",
-"pdRequiredMsg": "لازم تملأ كل الحقول (ما عدا الرقم الإضافي، ده اختياري).",
+"pdRequiredMsg": "يجب تعبئة جميع الحقول (ما عدا الرقم الإضافي، فهو اختياري).",
 "pdSubmitBtn": "تأكيد ومتابعة",
 "pdSavingMsg": "جاري الحفظ...",
 "pdEditBtn": "📋 تعديل البيانات الشخصية",
@@ -1532,7 +1687,7 @@ const translations = {
 "helpLine6": "6️⃣ تابع صفقاتك المفتوحة من تبويب \"الصفقات المفتوحة\"، والمقفولة من \"السجل\"، وأداءك العام من \"التقرير\".",
 "helpLine7": "7️⃣ من \"الملف الشخصي\" يمكنك الاطلاع على الباقة المشترك بها حاليًا، وإذا احتجت توسيع الأسواق المتاحة لك فتوجّه إلى \"خطط الاشتراك\".",
 "helpLine8": "8️⃣ إذا واجهتك أي مشكلة، تواصل معنا عبر \"التواصل مع الدعم\" وسنرد عليك في أقرب وقت.",
-"gotIt": "تمام، فهمت",
+"gotIt": "حسنًا، فهمت",
 "maxWord": "الكل",
 "estimateLabel": "التكلفة التقريبية",
 "estimateReturnLabel": "العائد التقريبي عند البيع",
@@ -1564,6 +1719,8 @@ const translations = {
 "closedPositionsLbl": "الصفقات المقفولة",
 "portfolioNote": "الإيداع والسحب متاحان لأي حساب. التداول الفعلي (الشراء) متاح فقط بعد الاشتراك في باقة.",
 "depositBtn": "إيداع أموال",
+"balDepositBtn": "إيداع",
+"balWithdrawBtn": "سحب",
 "subscribeBtn": "خطط الاشتراك",
 "subscriptionModalTitle": "خطط اشتراك كابيتال برو",
 "subscriptionIntro": "اختر الباقة المناسبة لك للوصول الكامل لأسواق كابيتال برو. سيتواصل معك فريقنا لإتمام عملية الشحن والتفعيل.",
@@ -1688,10 +1845,23 @@ const translations = {
 "ibanErrorMsg": "من فضلك أدخل رقم آيبان صحيح",
 "withdrawSubmitBtn": "إرسال طلب السحب",
 "withdrawSuccessTitle": "تم إرسال طلبك",
-"withdrawSuccessMsg": "استلمنا طلب السحب. سيتواصل معك فريق كابيتال برو على رقم هاتفك قريبًا لإتمام عملية السحب.",
+"withdrawSuccessMsg": "تم استلام طلب السحب بنجاح، وسيتم معالجته وتنفيذه خلال 5 إلى 7 أيام عمل في الحالات العادية.",
 "withdrawSuccessNotifTitle": "تم إرسال طلب سحب",
 "withdrawPartialFailMsg": "استلمنا طلبك عبر البريد الإلكتروني، لكن حدثت مشكلة في حفظه بالنظام. سيتواصل معك فريق كابيتال برو أيضًا، وإذا لم تصلك أي أخبار خلال يوم فيُرجى التواصل معنا مباشرة.",
 "withdrawNeedsPlanMsg": "طلب السحب متاح فقط للحسابات المميزة.",
+"balTransferToUsdBtn": "تحويل إلى دولار",
+"balTransferToSarBtn": "تحويل إلى ريال",
+"transferTitle": "طلب تحويل رصيد",
+"transferIntro": "أدخل المبلغ الذي ترغب في تحويله ورقم هاتفك، وسيتواصل معك فريق كابيتال برو لإتمام عملية التحويل.",
+"transferAmountLabel": "المبلغ الذي ترغب في تحويله",
+"transferAmountErrorMsg": "من فضلك أدخل مبلغ صحيح أكبر من صفر",
+"transferInsufficientBalanceMsg": "رصيدك الحالي {balance} — لا يمكنك تحويل مبلغ أكبر منه.",
+"transferToLabel": "إلى",
+"transferSubmitBtn": "إرسال طلب التحويل",
+"transferSuccessTitle": "تم إرسال طلبك",
+"transferSuccessMsg": "استلمنا طلب التحويل. سيتواصل معك فريق كابيتال برو على رقم هاتفك قريبًا لإتمام عملية التحويل.",
+"transferSuccessNotifTitle": "تم إرسال طلب تحويل",
+"transferPartialFailMsg": "استلمنا طلبك عبر البريد الإلكتروني، لكن حدثت مشكلة في حفظه بالنظام. سيتواصل معك فريق كابيتال برو على أي حال، لكن لو ما وصلكش رد خلال يوم، ابعتلنا تاني.",
 "reportTotalTrades": "عدد الصفقات المقفولة",
 "reportWinRate": "نسبة الصفقات الرابحة",
 "reportNetPnl": "صافي الأرباح/الخسائر",
@@ -1734,8 +1904,8 @@ const translations = {
 "frozenDefaultMsg": "تم إيقاف الوصول لهذا الحساب مؤقتًا. من فضلك تواصل مع الدعم الفني لمزيد من التفاصيل.",
 "frozenContactSupportBtn": "💬 تواصل مع الدعم بخصوص التجميد",
 "frozenSupportSubject": "استفسار عن سبب تجميد الحساب",
-"frozenSupportMsgWithReason": "تم تجميد حسابي وظهرت لي هذه الرسالة: \"{reason}\"\n\nممكن أعرف السبب بالتفصيل؟",
-"frozenSupportMsgNoReason": "تم تجميد حسابي من غير ما أعرف السبب. ممكن أعرف السبب بالتفصيل؟",
+"frozenSupportMsgWithReason": "تم تجميد حسابي وظهرت لي هذه الرسالة: \"{reason}\"\n\nأرجو توضيح السبب بالتفصيل.",
+"frozenSupportMsgNoReason": "تم تجميد حسابي دون معرفة السبب. أرجو توضيح السبب بالتفصيل.",
 "pageTitle": "كابيتال برو | منصة التداول الرقمية"
 },
 "en": {
@@ -1798,6 +1968,45 @@ const translations = {
 "volUnitCoin": "Volume (Coin)",
 "volUnitShare": "Volume (Share)",
 "volUnitContract": "Volume (Contract)",
+"unitShare": "share",
+"unitLot": "lot",
+"unitCoin": "coin",
+"unitContract": "contract",
+"lblExecPrice": "execution price",
+"lblTotal": "total",
+"lblOpenAt": "open",
+"lblCloseAt": "close",
+"lblTargetMark": "(target)",
+"lblStopMark": "(stop)",
+"notifOpenBuy": "Buy position opened",
+"notifCloseSell": "Sell position closed",
+"notifOpenContract": "Contract opened",
+"notifCloseContract": "Contract closed",
+"notifContractWord": "contract",
+"notifPlanGrantedTitle": "{plan} activated",
+"notifPlanRevokedTitle": "{plan} cancelled",
+"notifStatusActive": "Status: active",
+"notifStatusApproved": "Status: approved",
+"notifStatusRevoked": "Status: cancelled",
+"notifStatusPending": "under review",
+"notifStatusAwaiting": "awaiting admin approval",
+"notifPlanShowsNow": "It is now live in your account.",
+"notifPlanAskAdmin": "Contact support if this was unexpected.",
+"notifSignupDetail": "Check your email to finish signing up.",
+"fundsTitle": "Investment funds",
+"fundsMenuLabel": "Investment funds",
+"fundsStripMore": "Learn more",
+"fundsMoreBtn": "See the certificates",
+"fundsBackBtn": "Back",
+"fundsChooseTitle": "Choose your certificate",
+"fundsRequestBtn": "Request certificate",
+"fundsAlreadyRequested": "Request sent",
+"fundsShareLabel": "Profit share",
+"fundsConfirmTitle": "Confirm your request",
+"fundsConfirmMsg": "You are requesting \"{fund}\" with {capital} capital and a {share} share of net realised profits. Enter your phone number and the desk will contact you.",
+"fundsSuccessTitle": "Certificate request sent",
+"fundsSuccessMsg": "We received your request for \"{fund}\". The desk will review it and contact you.",
+"fundsUnavailableMsg": "No certificates are available right now.",
 "wholeShareMsg": "Shares are traded as whole units only (no fractions).",
 "persistFailedMsg": "There was a problem saving this trade on the server. Please try again shortly.",
 "persistFailedRetryMsg": "Failed to sync this trade with the server. Please refresh and check your positions.",
@@ -1950,6 +2159,8 @@ const translations = {
 "closedPositionsLbl": "Closed Trades",
 "portfolioNote": "Deposits and withdrawals are available for any account. Real trading (buying) requires a plan subscription.",
 "depositBtn": "Deposit Funds",
+"balDepositBtn": "Deposit",
+"balWithdrawBtn": "Withdraw",
 "subscribeBtn": "Subscription Plans",
 "subscriptionModalTitle": "Capital Pro Subscription Plans",
 "subscriptionIntro": "Choose the plan that fits you for full access to Capital Pro's markets. Our team will reach out to complete funding and activation.",
@@ -2074,10 +2285,23 @@ const translations = {
 "ibanErrorMsg": "Please enter a valid IBAN",
 "withdrawSubmitBtn": "Submit Withdrawal Request",
 "withdrawSuccessTitle": "Your request has been sent",
-"withdrawSuccessMsg": "We received your withdrawal request. The Capital Pro team will contact you on your phone soon to complete the withdrawal.",
+"withdrawSuccessMsg": "Your withdrawal request has been received successfully and will be processed and completed within 5 to 7 business days under normal circumstances.",
 "withdrawSuccessNotifTitle": "Withdrawal request sent",
 "withdrawPartialFailMsg": "We received your request by email, but there was a problem saving it in the system. The Capital Pro team will still reach out, but if you don't hear back within a day, please contact us directly.",
 "withdrawNeedsPlanMsg": "Withdrawal requests are only available for premium accounts.",
+"balTransferToUsdBtn": "Transfer to USD",
+"balTransferToSarBtn": "Transfer to SAR",
+"transferTitle": "Balance Transfer Request",
+"transferIntro": "Enter the amount you'd like to transfer and your phone number, and the Capital Pro team will contact you to complete the transfer.",
+"transferAmountLabel": "Amount to transfer",
+"transferAmountErrorMsg": "Please enter a valid amount greater than zero",
+"transferInsufficientBalanceMsg": "Your current balance is {balance} — you can't transfer more than that.",
+"transferToLabel": "To",
+"transferSubmitBtn": "Submit Transfer Request",
+"transferSuccessTitle": "Your request has been sent",
+"transferSuccessMsg": "We received your transfer request. The Capital Pro team will contact you on your phone soon to complete the transfer.",
+"transferSuccessNotifTitle": "Transfer request sent",
+"transferPartialFailMsg": "We received your request by email, but there was a problem saving it in the system. The Capital Pro team will still reach out, but if you don't hear back within a day, please contact us again.",
 "reportTotalTrades": "Closed Trades Count",
 "reportWinRate": "Win Rate",
 "reportNetPnl": "Net P/L",
@@ -2145,7 +2369,7 @@ function setLang(newLang){
     url.searchParams.set('lang', lang);
     history.replaceState(null, '', url);
   } catch(err){ console.warn('lang url update failed:', err); }
-  const steps = [applyStaticI18n, renderTickerStrip, syncSymbolUI, renderPositions, renderHistory, renderReport, renderMenuDropdown, ()=>{ if(notifDropdown.classList.contains('open')) renderNotifDropdown(); }, ()=>closeAllDropdowns(null), closeModal];
+  const steps = [applyStaticI18n, renderTickerStrip, ()=>{ if(fundsLoaded) renderFundsStrip(true); }, syncSymbolUI, renderPositions, renderHistory, renderReport, renderMenuDropdown, ()=>{ if(notifDropdown.classList.contains('open')) renderNotifDropdown(); }, ()=>closeAllDropdowns(null), closeModal];
   steps.forEach(fn=>{
     try { fn(); } catch(err){ console.warn('setLang step failed:', err); }
   });
@@ -2695,21 +2919,25 @@ async function buyContract(cid, btn){
   if(c.price * vol > balFor(curOfSym(s)) + EPS){ msg(t('insufficientBalanceMsg')); return; }
   btn.disabled = true;
   try {
+    // The server opens the contract at the ASK from the quote, so the local
+    // record and the notification must use that same fill, never c.price.
+    const quote = contractQuote(c);
+    const fill = quote.ask;
     const { data, error } = await supabaseClient.rpc('rpc_open_contract_position', {
-      p_contract_id: c.id, p_vol: vol, p_entry: contractQuote(c).ask, p_request_id: newRequestId()
+      p_contract_id: c.id, p_vol: vol, p_entry: fill, p_request_id: newRequestId()
     });
     if(error){ msg(friendlyTradeErrorMsg(error)); return; }
     const row = Array.isArray(data) ? data[0] : data;
     setBalFor(curOfSym(s), round6(Number(row.new_balance)));
-    positions.push({ currency: curOfSym(s), id: row.new_position_id, symIdx: activeSymbolIdx, type:'buy', vol, entry: c.price, cost: c.price*vol*s.unit, openedAt:new Date(), tp:null, sl:null, contractId:c.id });
+    positions.push({ currency: curOfSym(s), id: row.new_position_id, symIdx: activeSymbolIdx, type:'buy', vol, entry: fill, cost: fill*vol*s.unit, openedAt:new Date(), tp:null, sl:null, contractId:c.id });
     contractBuyOpenId = null;
     await loadMyExecCodes();
     renderPositions(); updateTradeButtonsState();
-    pushNotification(
-      bilingualText(()=> `${t('openedTrade')} ${t('buy')}`),
-      bilingualText(()=> `${s.short} · ${c.code} · ${t('volumeWord')} ${vol.toFixed(2)} ${t('lotAt')} ${fmtC(c.price)}`),
+    pushMoneyNotification(
+      ()=> `${t('notifOpenContract')}`,
+      ()=> `${s.short} · ${c.code} · ${notifContractQtyText(vol)} · ${t('lblExecPrice')} ${notifMoney(fill, curOfSym(s), s.decimals)} · ${t('lblTotal')} ${notifMoney(fill*vol*s.unit, curOfSym(s))}`,
       'buy');
-    logClient('open_trade', { symbol: s.short, type:'buy', vol, entry: fmtC(c.price), contract: c.code });
+    logClient('open_trade', { symbol: s.short, type:'buy', vol, entry: fmtC(fill), contract: c.code });
   } finally { btn.disabled = false; }
 }
 function ownedVolume(symIdx){
@@ -2956,9 +3184,9 @@ async function buyPosition(){
     renderPositions();
     updateTradeButtonsState();
     loadMyExecCodes().then(()=>{ renderPositions(); paintChartExecCode(); });
-    pushNotification(
-      bilingualText(()=> `${t('openedTrade')} ${t('buy')}`),
-      bilingualText(()=> `${s.short} · ${t('volumeWord')} ${vol.toFixed(2)} ${t('lotAt')} ${fmt(entry, s.decimals)}`),
+    pushMoneyNotification(
+      ()=> `${t('notifOpenBuy')}`,
+      ()=> `${s.short} · ${notifQtyText(vol, s)} · ${t('lblExecPrice')} ${notifMoney(entry, curOfSym(s), s.decimals)} · ${t('lblTotal')} ${notifMoney(cost, curOfSym(s))}`,
       'buy');
     logClient('open_trade', { symbol: s.short, type:'buy', vol: vol, entry: fmt(entry, s.decimals) });
     document.getElementById('tpCheck').checked = false;
@@ -3046,6 +3274,8 @@ async function sellPosition(){
   const plan = selectFifoLots(positions, activeSymbolIdx, vol);
   let remaining = vol;
   let totalPnl = 0;
+  let soldVol = 0;
+  let soldCost = 0;
   let hadFailure = false;
   let lastCloseError = null;
   try {
@@ -3062,6 +3292,8 @@ async function sellPosition(){
       const tr = { symIdx: lot.symIdx, type:'buy', vol: closeResult.soldVol, entry: lot.entry, exit: exitPrice, pnl: closeResult.pnl, closedAt: new Date() };
       closedTrades.unshift(tr);
       totalPnl += closeResult.pnl;
+      soldVol = round6(soldVol + closeResult.soldVol);
+      soldCost += lot.entry * closeResult.soldVol;
       setBalFor(lot.currency || 'SAR', round6(closeResult.balance));
       const newLotVol = round6(lot.vol - closeResult.soldVol);
       lot.vol = newLotVol;
@@ -3078,10 +3310,11 @@ async function sellPosition(){
     if(hadFailure){
       showOrderMsg(friendlyTradeErrorMsg(lastCloseError));
     }
-    if(totalPnl !== 0 || remaining <= EPS){
-      pushNotification(
-        bilingualText(()=> `${t('closedTrade')} ${t('sell')}`),
-        bilingualText(()=> `${s.short} · ${totalPnl>=0?t('profitWord'):t('lossWord')} ${fmt(Math.abs(totalPnl),2)}`),
+    if(soldVol > EPS){
+      const avgEntry = soldCost / soldVol;
+      pushMoneyNotification(
+        ()=> `${t('notifCloseSell')}`,
+        ()=> `${s.short} · ${notifQtyText(soldVol, s)} · ${t('lblOpenAt')} ${notifMoney(avgEntry, curOfSym(s), s.decimals)} · ${t('lblCloseAt')} ${notifMoney(exitPrice, curOfSym(s), s.decimals)} · ${totalPnl>=0?t('profitWord'):t('lossWord')} ${notifSignedMoney(totalPnl, curOfSym(s))}`,
         totalPnl>=0?'profit':'loss');
       logClient('close_trade', { symbol: s.short, vol: (vol-remaining).toFixed(2), pnl: totalPnl.toFixed(2) });
     }
@@ -3099,8 +3332,10 @@ async function closePosition(id, reason){
   const p = positions.find(x=>x.id===id);
   if(!p) return;
   const s = symbols[p.symIdx];
-  const cpx = contractPriceForPos(p);
-  const exitPrice = cpx!=null ? cpx : bidPrice(s);
+  // A contract closes at the BID of its live quote (the same side the server
+  // pays out on), never at the contract's headline price.
+  const cClose = p.contractId ? contractById(p.contractId) : null;
+  const exitPrice = cClose ? contractQuote(cClose).bid : bidPrice(s);
 
   // Same safe server-side function as a partial sell, just for the whole
   // remaining volume of this one position.
@@ -3118,9 +3353,18 @@ async function closePosition(id, reason){
   renderHistory();
   renderReport();
   updateTradeButtonsState();
-  pushNotification(
-    bilingualText(()=> reason==='tp' ? t('tpTriggeredTitle') : reason==='sl' ? t('slTriggeredTitle') : `${t('closedTrade')} ${t('sell')}`),
-    bilingualText(()=> `${s.short} · ${pnl>=0?t('profitWord'):t('lossWord')} ${fmt(Math.abs(pnl),2)}`),
+  const isContract = !!p.contractId;
+  const cur = p.currency || curOfSym(s);
+  pushMoneyNotification(
+    ()=> reason==='tp' ? t('tpTriggeredTitle') : reason==='sl' ? t('slTriggeredTitle')
+        : (isContract ? `${t('notifCloseContract')}` : `${t('notifCloseSell')}`),
+    ()=>{
+      // the (target)/(stop) marker is language text, so it is built inside the
+      // bilingual builder — computing it outside froze it in whichever
+      // language happened to be active at call time.
+      const mark = reason==='tp' ? t('lblTargetMark') : reason==='sl' ? t('lblStopMark') : '';
+      return `${s.short} · ${isContract ? notifContractQtyText(p.vol) : notifQtyText(p.vol, s)} · ${t('lblOpenAt')} ${notifMoney(p.entry, cur, s.decimals)} · ${t('lblCloseAt')} ${notifMoney(exitPrice, cur, s.decimals)}${mark ? ' '+mark : ''} · ${pnl>=0?t('profitWord'):t('lossWord')} ${notifSignedMoney(pnl, cur)}`;
+    },
     pnl>=0?'profit':'loss');
 }
 function execCodeLine(s,p){
@@ -3149,7 +3393,7 @@ function renderPositions(){
       <td>${p.vol.toFixed(2)}</td>
       <td>${fmt(p.entry, s.decimals)}</td>
       <td>${fmt((contractPriceForPos(p) ?? bidPrice(s)) * p.vol * s.unit, 2)}</td>
-      <td class="${pnlClass}" style="color:${pnl>=0?'var(--buy)':'var(--sell)'};font-weight:600;">${pnl>=0?'+':''}${fmt(pnl,2)}<div style="font-size:11px;margin-top:2px;">${pnlPct>=0?'+':''}${fmt(pnlPct,2)}%</div></td>
+      <td class="${pnlClass}" style="color:${pnl>=0?'var(--buy)':'var(--sell)'};font-weight:600;">${fmtSigned(pnl,2)}<div style="font-size:11px;margin-top:2px;">${fmtSigned(pnlPct,2)}%</div></td>
     </tr>`;
   }).join('');
   posBody.querySelectorAll('[data-csell]').forEach(b=> b.addEventListener('click', (e)=>{
@@ -3246,7 +3490,7 @@ function updateSummary(){
   const S = agg.SAR, U = agg.USD;
   const pnlS = S.mv - S.inv, pnlU = U.mv - U.inv;
   const eqS = balance + S.mv, eqU = balanceUsd + U.mv;
-  const pnlTxt = (v)=> (v>=0?'+':'')+fmt(v,2);
+  const pnlTxt = (v)=> fmtSigned(v,2);
   const hasUsd = true;
   const set = (id, v)=>{ const e = document.getElementById(id); if(e) e.textContent = v; };
   const lvl = (inv,eq)=> eq>0 ? fmt((inv/eq)*100,1)+'%' : '—';
@@ -3855,7 +4099,7 @@ async function renderHistory(more){
       return `<tr><td>${nm}${code}</td><td><span class="type-badge buy">${t('buy')}</span></td><td>${Number(ev.vol).toFixed(2)}</td><td>${fmt(Number(ev.price), dec)}</td><td>—</td><td style="color:var(--text-dim);">${tag}</td><td>${when}</td></tr>`;
     }
     const pnl = Number(ev.pnl||0);
-    return `<tr><td>${nm}${code}</td><td><span class="type-badge sell">${t('sell')}</span></td><td>${Number(ev.vol).toFixed(2)}</td><td>${fmt(Number(ev.entry), dec)}</td><td>${fmt(Number(ev.price), dec)}</td><td class="${pnl>=0?'pnl-pos':'pnl-neg'}">${pnl>=0?'+':''}${fmt(pnl,2)} ${tag}</td><td>${when}</td></tr>`;
+    return `<tr><td>${nm}${code}</td><td><span class="type-badge sell">${t('sell')}</span></td><td>${Number(ev.vol).toFixed(2)}</td><td>${fmt(Number(ev.entry), dec)}</td><td>${fmt(Number(ev.price), dec)}</td><td class="${pnl>=0?'pnl-pos':'pnl-neg'}">${fmtSigned(pnl,2)} ${tag}</td><td>${when}</td></tr>`;
   }).join('');
   const loadMoreRow = tradeEventsHasMore
     ? `<tr><td colspan="7" style="text-align:center;padding:10px;"><button class="modal-btn ghost" id="loadMoreHistoryBtn" style="width:auto;padding:8px 20px;">${t('loadMoreBtn')}</button></td></tr>`
@@ -3883,7 +4127,7 @@ function reportBlock(cur){
   trs.forEach(x=>{ const k = symbols[x.symIdx].short; bySym[k] = (bySym[k]||0) + x.pnl; });
   const top = Object.entries(bySym).sort((a,b)=>b[1]-a[1]);
   const col = v=> v>=0 ? 'var(--buy)' : 'var(--sell)';
-  const sg = v=> (v>=0?'+':'') + fmt(v,2) + ' ' + tag;
+  const sg = v=> fmtSigned(v,2) + ' ' + tag;
   const box = (lbl,val,color)=> `<div class="stat-box"><div class="lbl">${lbl}</div><div class="val"${color?` style="color:${color}"`:''}>${val}</div></div>`;
   const title = cur==='USD' ? L('💵 تقرير الدولار ($)','💵 USD report ($)') : L('💰 تقرير الريال السعودي (ر.س)','💰 SAR report');
   const symRows = top.length ? `<div style="grid-column:1/-1;border:1px solid var(--border);border-radius:10px;padding:6px 10px;">
@@ -3969,6 +4213,92 @@ function localizeNotifText(val){
   }
   return val;
 }
+/* ---- Notification wording helpers: unit word per asset class + money ---- */
+function notifUnitWord(s){
+  const key = String((volConfigFor(s)||{}).labelKey || 'volUnitShare').replace('volUnit','unit');
+  return t(key);
+}
+function notifQtyText(vol, s){
+  const d = (volConfigFor(s)||{}).decimals;
+  const n = fmt(vol, d==null?2:d);
+  const w = notifUnitWord(s);
+  const plural = (lang==='en' && Math.abs(vol-1) > 1e-9) ? 's' : '';
+  return `${n} ${w}${plural}`;
+}
+function notifContractQtyText(vol){
+  const plural = (lang==='en' && Math.abs(vol-1) > 1e-9) ? 's' : '';
+  return `${fmt(vol,2)} ${t('notifContractWord')}${plural}`;
+}
+function notifCurWord(cur){
+  return t((cur||'SAR')==='USD' ? 'currencyUSD' : 'currencySAR');
+}
+function notifMoney(v, cur, d){
+  return `${fmt(v, d==null?2:d)} ${notifCurWord(cur)}`;
+}
+function notifSignedMoney(v, cur){
+  return `${v>=0?'+':'-'}${fmt(Math.abs(v),2)} ${notifCurWord(cur)}`;
+}
+/* Both languages built from t() so an English-mode client reads English. */
+function pushMoneyNotification(titleFn, detailFn, type){
+  pushNotification(bilingualText(titleFn), bilingualText(detailFn), type||'system');
+}
+function planNameById(id){
+  const list = (typeof subscriptionPlans!=='undefined' && subscriptionPlans) ? subscriptionPlans : [];
+  const p = list.find(x=>x.id===id);
+  return p ? t(p.nameKey) : id;
+}
+/* Signup happens before there is a session, so its notification is queued
+   locally and written to the DB on the first authenticated load. */
+const PENDING_SIGNUP_NOTIF_KEY = 'cp_pending_signup_notif';
+function queueSignupNotification(email){
+  try {
+    localStorage.setItem(PENDING_SIGNUP_NOTIF_KEY, JSON.stringify({
+      title: bilingualText(()=> t('signupSuccessNotifTitle')),
+      detail: bilingualText(()=> `${email} · ${t('notifSignupDetail')}`),
+      at: new Date().toISOString()
+    }));
+  } catch(err){ console.warn('could not queue signup notification:', err); }
+}
+async function flushSignupNotification(){
+  let raw = null;
+  try { raw = localStorage.getItem(PENDING_SIGNUP_NOTIF_KEY); } catch(err){ return; }
+  if(!raw || !currentUser) return;
+  try {
+    const p = JSON.parse(raw);
+    const entry = { title: p.title, detail: p.detail, time: new Date(p.at || Date.now()), unread:true, type:'system', id:null };
+    notifications.unshift(entry);
+    renderNotifBadge();
+    await persistNotification(entry);
+    localStorage.removeItem(PENDING_SIGNUP_NOTIF_KEY);
+  } catch(err){ console.warn('could not save queued signup notification:', err); }
+}
+/* Admin-side actions write to the CLIENT's bell, so their text must exist in
+   both languages even though the admin screens themselves are Arabic only. */
+function bl(ar, en){ return { ar: ar, en: en }; }
+function curWordAr(cur){ return (cur||'SAR')==='USD' ? 'دولار' : 'ريال'; }
+function curWordEn(cur){ return (cur||'SAR')==='USD' ? 'USD' : 'SAR'; }
+function unitWordIn(code, s){
+  const saved = lang; let w = '';
+  try {
+    lang = code;
+    w = t(String((volConfigFor(s)||{}).labelKey || 'volUnitShare').replace('volUnit','unit'));
+  } finally { lang = saved; }
+  return w;
+}
+/* Admin -> client notice. Needs the server function admin_notify_user
+   (see capitalpro-notifications.sql); until that exists this only logs. */
+async function adminNotifyUser(email, title, detail, type){
+  if(!email) return;
+  const enc = v => (v && typeof v === 'object') ? JSON.stringify(v) : v;
+  try {
+    const { error } = await supabaseClient.rpc('admin_notify_user', {
+      target_email: email, notif_title: enc(title), notif_detail: enc(detail), notif_type: type || 'system'
+    });
+    if(error) console.warn('admin_notify_user failed:', error.message || error);
+  } catch(err){
+    console.warn('admin_notify_user failed:', err);
+  }
+}
 function pushNotification(title, detail, type='system'){
   const entry = { title, detail, time: new Date(), unread:true, type, id:null };
   notifications.unshift(entry);
@@ -4048,7 +4378,7 @@ function renderNotifDropdown(){
     <div class="notif-item">
       <div class="notif-title">${notifTypeIcon[n.type]||'🔔'} ${localizeNotifText(n.title)}</div>
       <div>${localizeNotifText(n.detail)}</div>
-      <div class="notif-time">${n.time.toLocaleTimeString(lang==='en'?'en-US':'ar-EG',{hour:'2-digit',minute:'2-digit'})}</div>
+      <div class="notif-time">${fmtDateTime(n.time)}</div>
     </div>`).join('');
   const unreadIds = notifications.filter(n=>n.unread && n.id).map(n=>n.id);
   notifications.forEach(n=> n.unread=false);
@@ -4090,6 +4420,19 @@ async function getDepositLink(currency){
   }
 }
 
+// Transfer link for one direction ('SAR2USD' | 'USD2SAR'), set by the admin in public.transfer_links
+async function getTransferLink(fromCur){
+  const direction = fromCur === 'USD' ? 'USD2SAR' : 'SAR2USD';
+  try {
+    const { data, error } = await supabaseClient.from('transfer_links').select('payment_link').eq('direction', direction).maybeSingle();
+    if(error) throw error;
+    return (data && data.payment_link) || null;
+  } catch(err){
+    console.warn('could not read transfer link for '+direction+':', err);
+    return null;
+  }
+}
+
 function normalizeExternalUrl(url){
   url = (url || '').trim();
   if(!url) return '';
@@ -4124,6 +4467,22 @@ if(balanceWithdrawBtn){
 }
 });
 
+[['balanceTransferBtn','SAR'],['balanceTransferBtnU','USD']].forEach(([bid, cur])=>{
+const balanceTransferBtn = document.getElementById(bid);
+if(balanceTransferBtn){
+  balanceTransferBtn.addEventListener('click', async (e)=>{
+    e.stopPropagation();
+    if(!currentUser){ openLoginModal(); return; }
+    const transferLink = normalizeExternalUrl(await getTransferLink(cur));
+    if(transferLink){
+      window.location.href = transferLink;
+      return;
+    }
+    openTransferModal(cur);
+  });
+}
+});
+
 /* ============ Menu dropdown (☰) ============ */
 const menuBtn = document.getElementById('menuBtn');
 const menuDropdown = document.getElementById('menuDropdown');
@@ -4151,6 +4510,7 @@ function renderMenuDropdown(){
       ${menuItemRow('menuProfile', t('menuProfile'))}
       ${menuItemRow('menuPortfolio', `💼 ${t('navPortfolio')}`)}
       ${menuItemRow('menuCashback', `💰 ${t('cashbackMenuLabel')}`)}
+      ${menuItemRow('menuFunds', `🏦 ${t('fundsMenuLabel')}`)}
       ${menuItemRow('menuAI', t('menuAILabel'))}
       ${isAdmin ? `
         <div class="menu-divider"></div>
@@ -4173,6 +4533,7 @@ function renderMenuDropdown(){
   document.getElementById('menuPortfolio').onclick = ()=>{ closeAllDropdowns(null); openPortfolioModal(); };
   document.getElementById('menuCashback').onclick = ()=>{ closeAllDropdowns(null); openCashbackModal(); };
   document.getElementById('menuAI').onclick = ()=>{ closeAllDropdowns(null); openAIRecommendationsModal(); };
+  document.getElementById('menuFunds').onclick = ()=>{ closeAllDropdowns(null); openFundsPage('intro'); };
   document.getElementById('menuSettings').onclick = ()=>{ closeAllDropdowns(null); openSettingsModal(); };
   document.getElementById('menuHelp').onclick = openHelpModal;
   document.getElementById('menuSupport').onclick = openSupportModal;
@@ -4570,7 +4931,7 @@ function mountLoginGate(state, canCancel){
       setGateLoading(false);
       if(error){ showGateError(safeErrorMessage(error, t('authGenericError'))); return; }
       pendingVerifyEmail = email;
-      pushNotification(bilingualText(()=> t('signupSuccessNotifTitle')), email);
+      queueSignupNotification(email);
       showLoginGate('verify', canCancel);
     };
     const link = document.getElementById('gateSwitchLink');
@@ -4767,11 +5128,14 @@ setInterval(async ()=>{
   if(!currentUser || document.hidden) return;
   const before = positions.map(p=>p.id).sort().join(',');
   try { await loadFinancialsForMode(accountMode); } catch(e){ return; }
+  // Notifications are re-read on every tick (not realtime) so anything written
+  // server-side — admin actions, auto-sell, plan changes — lands within 30s.
+  await loadUserNotifications();
   if(positions.map(p=>p.id).sort().join(',') !== before){
-    await loadUserNotifications();
     renderPositions(); updateSummary(); updateTradeButtonsState(); renderHistory();
   }
 }, 30000);
+let planNotifPrimed = false;
 async function refreshPlanEntitlements(){
   if(!currentUser || currentIsAdmin) return;
   try {
@@ -4787,7 +5151,14 @@ async function refreshPlanEntitlements(){
       || userHasGold !== rows.some(r=>r.plan==='gold')
       || userHasFunds !== rows.some(r=>r.plan==='funds')
       || userHasAnyPlan !== (rows.length > 0);
-    if(!changed) return;
+    if(!changed){ planNotifPrimed = true; return; }
+    const beforePlans = new Set([...currentMarketPlanIds]);
+    if(userHasAI) beforePlans.add('ai');
+    if(userHasGold) beforePlans.add('gold');
+    if(userHasFunds) beforePlans.add('funds');
+    const afterPlans = new Set(rows.map(r=> r.plan));
+    const addedPlans = [...afterPlans].filter(id=> !beforePlans.has(id));
+    const removedPlans = [...beforePlans].filter(id=> !afterPlans.has(id));
     const modeChanged = accountMode !== (rows.length ? 'real' : 'demo');
     accountMode = rows.length ? 'real' : 'demo';
     currentMarketPlanIds = [...new Set(marketRows.map(r=>r.plan))];
@@ -4799,6 +5170,21 @@ async function refreshPlanEntitlements(){
     const chip = document.getElementById('accountChipLabel');
     if(chip) chip.textContent = t(accountMode==='real' ? 'accountReal' : 'accountDemo');
     renderMenuDropdown();
+    // The first read after login is the baseline, not a change — only later
+    // differences are announced.
+    if(planNotifPrimed){
+      addedPlans.forEach(pid=>{
+        pushNotification(
+          bilingualText(()=> t('notifPlanGrantedTitle').replace('{plan}', planNameById(pid))),
+          bilingualText(()=> `${t('notifStatusActive')} · ${t('notifPlanShowsNow')}`));
+      });
+      removedPlans.forEach(pid=>{
+        pushNotification(
+          bilingualText(()=> t('notifPlanRevokedTitle').replace('{plan}', planNameById(pid))),
+          bilingualText(()=> `${t('notifStatusRevoked')} · ${t('notifPlanAskAdmin')}`));
+      });
+    }
+    planNotifPrimed = true;
   } catch(err){
     console.warn('plan refresh failed:', err);
   }
@@ -5033,13 +5419,19 @@ async function completeAuthSuccess(user){
     console.warn('could not load user favorites after login:', err);
   }
   try {
+    await loadInvestmentFunds();
+  } catch(err){
+    console.warn('could not load investment funds after login:', err);
+  }
+  try {
     await loadUserNotifications();
   } catch(err){
     console.warn('could not load user notifications after login:', err);
   }
-  pushNotification(
-    bilingualText(()=> t('loggedInNotifTitle')),
-    bilingualText(()=> `${t('welcomeWord')} ${user.email.split('@')[0]}${lang==='ar'?'،':','} ${t('realAccountActiveWord')}`));
+  await flushSignupNotification();
+  pushMoneyNotification(
+    ()=> t('loggedInNotifTitle'),
+    ()=> `${user.email} · ${fmtDateTime(new Date())}`);
   closeModal();
   resizeCanvas();
   drawChart();
@@ -5285,7 +5677,7 @@ function openSettingsModal(){
   if(diagBtn) diagBtn.onclick = openLiveDataDiagModal;
   document.getElementById('settingsSave').onclick = ()=>{
     document.querySelectorAll('table.positions').forEach(tb=> tb.style.fontSize = settings.compact ? '11px' : '12.5px');
-    pushNotification(bilingualText(()=> t('settingsSavedTitle')), bilingualText(()=> t('settingsSavedDetail')));
+    if(window.adminToast) window.adminToast(t('settingsSavedTitle'), 'ok');
     closeModal();
   };
 }
@@ -5305,6 +5697,7 @@ let pendingSubsData = [];
 let pendingCashbackData = [];
 let pendingDepositsData = [];
 let pendingWithdrawalsData = [];
+let pendingTransfersData = [];
 let pendingSupportData = [];
 async function loadPendingSubscriptions(){
   const listEl = document.getElementById('pendingSubsList');
@@ -5466,6 +5859,9 @@ async function loadPendingDeposits(){
           aBtn.textContent = '✅ اتودّع';
           if(currentUser && currentUser.email===r.email){ setBalFor(cur, Number(nb)); updateSummary(); }
           logAdmin('add_balance', r.email, { amount: r.amount, currency: cur, source: 'deposit_request' });
+          adminNotifyUser(r.email, bl('تم إيداع رصيد في حسابك', 'Deposit added to your account'),
+            bl(`${fmt(r.amount,2)} ${curWordAr(cur)} · الرصيد الجديد: ${fmt(nb,2)} ${curWordAr(cur)}`,
+               `${fmt(r.amount,2)} ${curWordEn(cur)} · new balance: ${fmt(nb,2)} ${curWordEn(cur)}`));
           // the server already marked the request as done: take it off the list
           pendingDepositsData = pendingDepositsData.filter(x=> x.id !== r.id);
           setTimeout(()=>{
@@ -5536,6 +5932,9 @@ async function loadPendingWithdrawals(){
           dBtn.textContent = '✅ اتخصم';
           if(currentUser && currentUser.email===r.email){ setBalFor(cur, Number(nb)); updateSummary(); }
           logAdmin('deduct_balance', r.email, { amount: r.amount, currency: cur, source: 'withdrawal_request' });
+          adminNotifyUser(r.email, bl('تم تنفيذ طلب السحب', 'Withdrawal executed'),
+            bl(`${fmt(r.amount,2)} ${curWordAr(cur)} · خُصم من رصيدك.`,
+               `${fmt(r.amount,2)} ${curWordEn(cur)} · deducted from your balance.`));
           // the server already marked the request as done: take it off the list
           pendingWithdrawalsData = pendingWithdrawalsData.filter(x=> x.id !== r.id);
           setTimeout(()=>{
@@ -5559,6 +5958,90 @@ async function loadPendingWithdrawals(){
           btn.disabled = false;
           btn.textContent = 'فشل — حاول مرة أخرى';
           console.warn('markWithdrawalContacted failed:', err);
+        }
+      };
+    });
+  } catch(err){
+    listEl.innerHTML = `<div class="modal-note" style="color:var(--sell);">تعذّر تحميل الطلبات: ${err.message || 'حاول مرة أخرى'}</div>`;
+  }
+}
+async function loadPendingTransfers(){
+  const listEl = document.getElementById('pendingTransfersList');
+  if(!listEl) return;
+  listEl.innerHTML = `<div class="modal-note">جاري التحميل...</div>`;
+  try {
+    const { data, error } = await supabaseClient.rpc('admin_list_pending_transfer_requests');
+    if(error) throw error;
+    if(Array.isArray(data)) data.sort((a,b)=> new Date(b.created_at) - new Date(a.created_at)); // newest first
+    pendingTransfersData = data || [];
+    if(!data || !data.length){
+      listEl.innerHTML = `<div class="modal-note">لا توجد طلبات تحويل معلّقة حاليًا.</div>`;
+      return;
+    }
+    listEl.innerHTML = data.map((r,i)=>{
+      const dateLabel = new Date(r.created_at).toLocaleString('ar-EG');
+      const fromCur = r.from_currency==='USD' ? 'USD' : 'SAR';
+      const toCur = r.to_currency==='USD' ? 'USD' : 'SAR';
+      return `
+        <div class="plan-card" style="text-align:right;">
+          <div class="plan-name">${escHtml(r.email)}</div>
+          <div class="plan-desc">المبلغ المطلوب تحويله: ${fmt(r.amount,2)} ${t(fromCur==='USD'?'currencyUSD':'currencySAR')}</div>
+          <div class="plan-desc">من ${curWordAr(fromCur)} إلى ${curWordAr(toCur)}</div>
+          <div class="plan-desc">الهاتف: ${escHtml(r.phone) || '—'} · ${dateLabel}</div>
+          <button class="modal-btn primary" style="margin-top:8px;" data-transfer-done-idx="${i}">✅ تم التحويل</button>
+          <button class="modal-btn" style="margin-top:8px;border-color:rgba(220,53,69,.45);color:#F87171;" data-transfer-reject-idx="${i}">✕ رفض</button>
+          <div class="modal-note" data-transfer-msg="${i}" style="margin-top:6px;"></div>
+        </div>`;
+    }).join('');
+    data.forEach((r,i)=>{
+      const doneBtn = listEl.querySelector(`[data-transfer-done-idx="${i}"]`);
+      if(doneBtn) doneBtn.onclick = async ()=>{
+        const fromCur = r.from_currency==='USD' ? 'USD' : 'SAR', toCur = r.to_currency==='USD' ? 'USD' : 'SAR';
+        const m = listEl.querySelector(`[data-transfer-msg="${i}"]`);
+        if(!confirm(`تسجيل تحويل ${fmt(r.amount,2)} ${curSym(fromCur)} من ${curWordAr(fromCur)} إلى ${curWordAr(toCur)} للعميل ${r.email}؟`)) return;
+        doneBtn.disabled = true;
+        try {
+          const { error } = await supabaseClient.rpc('admin_mark_transfer_done', { request_id: r.id });
+          if(error) throw error;
+          m.style.color = 'var(--buy)';
+          m.textContent = `تم تسجيل التحويل. لسه محتاج تضيف المبلغ لرصيد ${curWordAr(toCur)} من «إضافة رصيد».`;
+          doneBtn.textContent = '✅ اتنفّذ';
+          logAdmin('mark_transfer_done', r.email, { amount: r.amount, from: fromCur, to: toCur });
+          pendingTransfersData = pendingTransfersData.filter(x=> x.id !== r.id);
+          setTimeout(()=>{
+            const card = doneBtn.closest('.plan-card');
+            if(card) card.remove();
+            if(!listEl.querySelector('.plan-card')) listEl.innerHTML = `<div class="modal-note">لا توجد طلبات تحويل معلّقة حاليًا.</div>`;
+            updateAdminReqStats();
+          }, 1600);
+        } catch(err){
+          const already = /already handled/.test(err.message||'');
+          doneBtn.disabled = already;
+          m.style.color = 'var(--sell)';
+          m.textContent = already ? 'الطلب ده اتنفّذ قبل كده.' : 'فشل: ' + (err.message || 'حاول مرة أخرى.');
+        }
+      };
+      const rejBtn = listEl.querySelector(`[data-transfer-reject-idx="${i}"]`);
+      if(rejBtn) rejBtn.onclick = async ()=>{
+        const m = listEl.querySelector(`[data-transfer-msg="${i}"]`);
+        if(!confirm(`رفض طلب التحويل للعميل ${r.email}؟`)) return;
+        rejBtn.disabled = true;
+        try {
+          const { error } = await supabaseClient.rpc('admin_reject_transfer_request', { request_id: r.id });
+          if(error) throw error;
+          m.style.color = 'var(--text-dim)'; m.textContent = 'تم رفض الطلب.';
+          logAdmin('reject_transfer_request', r.email, { amount: r.amount });
+          pendingTransfersData = pendingTransfersData.filter(x=> x.id !== r.id);
+          setTimeout(()=>{
+            const card = rejBtn.closest('.plan-card');
+            if(card) card.remove();
+            if(!listEl.querySelector('.plan-card')) listEl.innerHTML = `<div class="modal-note">لا توجد طلبات تحويل معلّقة حاليًا.</div>`;
+            updateAdminReqStats();
+          }, 1200);
+        } catch(err){
+          rejBtn.disabled = false;
+          m.style.color = 'var(--sell)';
+          m.textContent = 'فشل الرفض: ' + (err.message || 'حاول مرة أخرى.');
         }
       };
     });
@@ -5886,6 +6369,7 @@ const ADMIN_DASH_TABS = [
   { key:'recs',     label:'التوصيات',      icon:'💡' },
   { key:'links',    label:'روابط الدفع',   icon:'🔗' },
   { key:'plans',    label:'الباقات',       icon:'📦' },
+  { key:'funds',    label:'الصناديق',      icon:'🏦' },
   { key:'requests', label:'الطلبات',       icon:'📥' },
   { key:'users',    label:'اللوحة',        icon:'👥' },
   { key:'broadcast',label:'إشعار جماعي',   icon:'📣' },
@@ -5981,6 +6465,7 @@ function switchAdminDashTab(key){
   else if(key==='recs') renderAdminDashRecs();
   else if(key==='links') renderAdminDashLinks();
   else if(key==='plans') renderAdminDashPlans();
+  else if(key==='funds') renderAdminDashFunds();
   else if(key==='requests') renderAdminDashRequests();
   else if(key==='users') renderAdminDashUsers();
   else if(key==='broadcast') renderAdminDashBroadcast();
@@ -6396,6 +6881,21 @@ function renderAdminDashLinks(){
         </div>
       `).join('')}
     </div>
+    <div class="admin-section-title">🔁 روابط أزرار التحويل بين الرصيدين</div>
+    <div class="modal-note" style="margin-bottom:10px;">نفس فكرة روابط الإيداع: لو حطيت رابطًا لاتجاه التحويل، زر التحويل في الخانة دي هيودّي العميل على الرابط على طول بدل ما يفتح نموذج الطلب.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;">
+      ${[['SAR2USD','﷼ تحويل من الريال إلى الدولار'],['USD2SAR','$ تحويل من الدولار إلى الريال']].map(([dir,label])=>`
+        <div style="background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;padding:14px;">
+          <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;">${label}</div>
+          <input type="url" class="transfer-link-input" data-dir="${dir}" placeholder="https://example.com/pay" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);box-sizing:border-box;font-size:12.5px;">
+          <div class="transfer-link-msg" data-dir="${dir}" style="margin-top:6px;font-size:12px;"></div>
+          <div style="display:flex;gap:6px;margin-top:8px;">
+            <button class="admin-mini-btn transfer-link-save" data-dir="${dir}" style="flex:1;">حفظ</button>
+            <button class="admin-mini-btn transfer-link-clear" data-dir="${dir}" style="flex:1;">إلغاء</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
     <div class="admin-section-title">روابط أزرار الاشتراك</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;">
       ${subscriptionPlans.map(p=>`
@@ -6434,6 +6934,46 @@ function renderAdminDashLinks(){
         if(error) throw error;
         msgEl.style.color='var(--buy)'; msgEl.textContent='تم الحفظ.';
         logAdmin('set_deposit_link_'+cur.toLowerCase(), null, { currency: cur, link });
+      } catch(err){ msgEl.style.color='var(--sell)'; msgEl.textContent='فشل: '+(err.message||'حاول مرة أخرى.'); }
+    };
+  });
+  // Per-direction transfer links (SAR→USD / USD→SAR) → public.transfer_links, read by the app
+  (async ()=>{
+    try {
+      const { data } = await supabaseClient.from('transfer_links').select('direction,payment_link');
+      (data||[]).forEach(r=>{
+        const input = document.querySelector(`.transfer-link-input[data-dir="${r.direction}"]`);
+        if(input && r.payment_link) input.value = r.payment_link;
+      });
+    } catch(err){ console.warn('could not load transfer_links:', err); }
+  })();
+  document.querySelectorAll('.transfer-link-save').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const dir = btn.dataset.dir;
+      const input = document.querySelector(`.transfer-link-input[data-dir="${dir}"]`);
+      const msgEl = document.querySelector(`.transfer-link-msg[data-dir="${dir}"]`);
+      const link = normalizeExternalUrl(input.value);
+      if(!link){ msgEl.style.color='var(--sell)'; msgEl.textContent='رابط غير صحيح.'; return; }
+      msgEl.style.color='var(--text-dim)'; msgEl.textContent='جاري الحفظ...';
+      try {
+        const { error } = await supabaseClient.from('transfer_links').upsert({ direction: dir, payment_link: link, updated_at: new Date().toISOString() }, { onConflict: 'direction' });
+        if(error) throw error;
+        msgEl.style.color='var(--buy)'; msgEl.textContent='تم الحفظ.';
+        logAdmin('set_transfer_link_'+dir.toLowerCase(), null, { direction: dir, link });
+      } catch(err){ msgEl.style.color='var(--sell)'; msgEl.textContent='فشل: '+(err.message||'حاول مرة أخرى.'); }
+    };
+  });
+  document.querySelectorAll('.transfer-link-clear').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const dir = btn.dataset.dir;
+      const input = document.querySelector(`.transfer-link-input[data-dir="${dir}"]`);
+      const msgEl = document.querySelector(`.transfer-link-msg[data-dir="${dir}"]`);
+      msgEl.style.color='var(--text-dim)'; msgEl.textContent='جاري الإلغاء...';
+      try {
+        const { error } = await supabaseClient.from('transfer_links').upsert({ direction: dir, payment_link: null, updated_at: new Date().toISOString() }, { onConflict: 'direction' });
+        if(error) throw error;
+        input.value=''; msgEl.style.color='var(--buy)'; msgEl.textContent='تم الإلغاء.';
+        logAdmin('clear_transfer_link_'+dir.toLowerCase(), null, { direction: dir });
       } catch(err){ msgEl.style.color='var(--sell)'; msgEl.textContent='فشل: '+(err.message||'حاول مرة أخرى.'); }
     };
   });
@@ -6875,7 +7415,7 @@ async function renderAdminDashRequests(){
   if(!body || adminDashActiveTab!=='requests') return;
   body.innerHTML = `
     <div class="admin-toolbar">
-      <span style="font-size:12px;color:var(--text-dim);">كل الطلبات المعلّقة حاليًا</span>
+      <span style="font-size:12px;color:var(--text-dim);">كل الطلبات — المعلّقة والمحسومة</span>
       <button class="modal-btn ghost" id="toggleAllReqBtn" style="width:auto;padding:8px 14px;">⬇️ عرض الكل</button>
       <button class="modal-btn ghost" id="exportRequestsCSVBtn" style="width:auto;padding:8px 14px;">⬇️ تصدير CSV</button>
     </div>
@@ -6884,8 +7424,10 @@ async function renderAdminDashRequests(){
       <div class="admin-stat-card"><span class="num" id="statCashbackNum">—</span><span class="lbl">طلبات كاش باك معلّقة</span></div>
       <div class="admin-stat-card"><span class="num" id="statDepositsNum">—</span><span class="lbl">طلبات إيداع معلّقة</span></div>
       <div class="admin-stat-card"><span class="num" id="statWithdrawalsNum">—</span><span class="lbl">طلبات سحب معلّقة</span></div>
+      <div class="admin-stat-card"><span class="num" id="statTransfersNum">—</span><span class="lbl">طلبات تحويل معلّقة</span></div>
       <div class="admin-stat-card"><span class="num" id="statSupportNum">—</span><span class="lbl">طلبات دعم مفتوحة</span></div>
       <div class="admin-stat-card"><span class="num" id="statBricsNum">—</span><span class="lbl">طلبات حجز BRICS</span></div>
+      <div class="admin-stat-card"><span class="num" id="statFundsNum">—</span><span class="lbl">طلبات شهادات الصناديق</span></div>
     </div>
     ${adminReqSections.map(([id, title])=> adminReqSectionHTML(id, title)).join('')}
   `;
@@ -6898,27 +7440,477 @@ async function renderAdminDashRequests(){
     const openAll = !adminReqSections.every(([id])=> adminReqOpen[id]);
     adminReqSections.forEach(([id])=> setAdminReqSectionOpen(id, openAll));
   };
-  await Promise.all([loadPendingSubscriptions(), loadPendingCashback(), loadPendingDeposits(), loadPendingWithdrawals(), loadPendingSupportRequests(), loadPendingBricsReservations()]);
+  await Promise.all([loadPendingSubscriptions(), loadPendingCashback(), loadPendingDeposits(), loadPendingWithdrawals(), loadPendingTransfers(), loadPendingSupportRequests(), loadPendingBricsReservations(), loadPendingFundRequests(), loadSettledFundRequests()]);
   updateAdminReqStats();
   document.getElementById('exportRequestsCSVBtn').onclick = ()=>{
     const dateLabel = (iso)=> new Date(iso).toLocaleString('ar-EG');
-    const headers = ['النوع','الإيميل','التفاصيل','المبلغ','العملة','الهاتف','معلومات إضافية','التاريخ'];
+    const fundLabel = (id)=>{
+      const f = adminFundsCache.find(x=> String(x.id) === String(id));
+      return f ? (f.name_ar || String(f.id)) : String(id || '');
+    };
+    const headers = ['النوع','الإيميل','التفاصيل','المبلغ','العملة','الهاتف','معلومات إضافية','التاريخ','الحالة'];
     const rows = [
       ...pendingSubsData.map(r=>{
         const plan = subscriptionPlans.find(p=>p.id===r.plan);
-        return ['اشتراك', r.email, plan ? t(plan.nameKey) : r.plan, r.price, r.currency||'', r.phone||'', '', dateLabel(r.created_at)];
+        return ['اشتراك', r.email, plan ? t(plan.nameKey) : r.plan, r.price, r.currency||'', r.phone||'', '', dateLabel(r.created_at), 'معلّق'];
       }),
-      ...pendingCashbackData.map(r=> ['كاش باك', r.email, '', r.amount, r.currency||'', r.phone||'', '', dateLabel(r.created_at)]),
-      ...pendingDepositsData.map(r=> ['إيداع', r.email, '', r.amount, r.currency||'', r.phone||'', '', dateLabel(r.created_at)]),
-      ...pendingWithdrawalsData.map(r=> ['سحب', r.email, '', r.amount, r.currency||'', r.phone||'', `بنك: ${r.bank_name||'—'} · حساب: ${r.account_number||'—'} · آيبان: ${r.iban||'—'}`, dateLabel(r.created_at)]),
-      ...pendingSupportData.map(r=> ['دعم', r.email, r.subject||'', '', '', '', r.message||'', dateLabel(r.created_at)]),
-      ...pendingBricsData.map(r=> ['حجز BRICS', r.email, '', r.quantity, '', r.phone||'', '', dateLabel(r.created_at)])
+      ...pendingCashbackData.map(r=> ['كاش باك', r.email, '', r.amount, r.currency||'', r.phone||'', '', dateLabel(r.created_at), 'معلّق']),
+      ...pendingDepositsData.map(r=> ['إيداع', r.email, '', r.amount, r.currency||'', r.phone||'', '', dateLabel(r.created_at), 'معلّق']),
+      ...pendingWithdrawalsData.map(r=> ['سحب', r.email, '', r.amount, r.currency||'', r.phone||'', `بنك: ${r.bank_name||'—'} · حساب: ${r.account_number||'—'} · آيبان: ${r.iban||'—'}`, dateLabel(r.created_at), 'معلّق']),
+      ...pendingTransfersData.map(r=> ['تحويل', r.email, `${curWordAr(r.from_currency)} إلى ${curWordAr(r.to_currency)}`, r.amount, r.from_currency||'', r.phone||'', 'إلى: '+(r.to_currency||''), dateLabel(r.created_at), 'معلّق']),
+      ...pendingSupportData.map(r=> ['دعم', r.email, r.subject||'', '', '', '', r.message||'', dateLabel(r.created_at), 'معلّق']),
+      ...pendingBricsData.map(r=> ['حجز BRICS', r.email, '', r.quantity, '', r.phone||'', '', dateLabel(r.created_at), 'معلّق']),
+      ...pendingFundsData.map(r=> ['شهادة صندوق', r.email, '', '', '', r.phone||'', String(r.fund_id||''), dateLabel(r.created_at), 'معلّق']),
+      ...settledFundsData.map(r=> ['شهادة صندوق', r.email, fundLabel(r.fund_id), '', '', r.phone||'', String(r.fund_id||''), dateLabel(r.created_at), r.status === 'approved' ? 'موافق عليه' : 'مرفوض'])
     ];
-    if(!rows.length){ pushNotification('لا يوجد شيء للتصدير', 'لا توجد طلبات معلّقة حاليًا.'); return; }
-    downloadCSV(`الطلبات_المعلّقة_${new Date().toISOString().slice(0,10)}.csv`, headers, rows);
-    logAdmin('export_csv', null, { type:'pending_requests', count: rows.length });
+    if(!rows.length){ if(window.adminToast) window.adminToast('لا يوجد شيء للتصدير — لا توجد طلبات حاليًا.', 'err'); return; }
+    downloadCSV(`الطلبات_${new Date().toISOString().slice(0,10)}.csv`, headers, rows);
+    logAdmin('export_csv', null, { type:'requests', count: rows.length, settled_funds: settledFundsData.length });
   };
 }
+/* ============ Admin: صناديق الاستثمار ============ */
+let adminFundsCache = [];
+let adminFundVisibility = [];
+let pendingFundsData = [];
+let settledFundsData = [];
+
+async function loadAdminFundsCache(){
+  try {
+    const { data, error } = await supabaseClient.from('investment_funds').select('*').order('sort_order', { ascending:true });
+    if(error) throw error;
+    adminFundsCache = data || [];
+    if(adminFundsCache.length){
+      investmentFunds = adminFundsCache.map(r=>({
+        id:r.id, sort_order:Number(r.sort_order)||0, active:r.active!==false, featured:!!r.featured,
+        capital:Number(r.capital)||0, client_share_pct:Number(r.client_share_pct)||0, payment_link:r.payment_link||'',
+        card_color:['gold','silver','green','bronze'].includes(r.card_color) ? r.card_color : 'gold',
+        currency:(r.currency==='SAR') ? 'SAR' : 'USD',
+        name_ar:r.name_ar||'', name_en:r.name_en||'', desc_ar:r.desc_ar||'', desc_en:r.desc_en||''
+      }));
+      fundsFromDb = true;
+      fundsLoaded = true;
+    }
+  } catch(err){
+    console.warn('could not load investment_funds for admin:', err);
+    adminFundsCache = [];
+  }
+  try {
+    const { data } = await supabaseClient.from('fund_hidden_for').select('id,fund_id,email').order('email', { ascending:true });
+    adminFundVisibility = data || [];
+  } catch(err){ adminFundVisibility = []; }
+}
+
+function adminFundRowHTML(f){
+  const v = (k, d)=> (f[k] === null || f[k] === undefined) ? (d||'') : f[k];
+  return `
+  <div class="admin-fund-card" data-fund-card="${escHtml(String(f.id))}">
+    <div class="admin-fund-head">
+      <span class="admin-fund-id">${escHtml(String(f.id))}</span>
+      <span class="admin-fund-flag ${f.active!==false?'on':'off'}">${f.active!==false?'مفعّل':'موقوف'}</span>
+      ${f.featured?'<span class="admin-fund-flag feat">مميز</span>':''}
+    </div>
+    <label class="admin-fund-label">الاسم بالعربية</label>
+    <input class="field-input" data-f="name_ar" data-id="${escHtml(String(f.id))}" value="${escHtml(v('name_ar'))}">
+    <label class="admin-fund-label">الاسم بالإنجليزية</label>
+    <input class="field-input" data-f="name_en" data-id="${escHtml(String(f.id))}" value="${escHtml(v('name_en'))}" dir="ltr">
+    <label class="admin-fund-label">الوصف بالعربية</label>
+    <textarea class="field-input" rows="4" data-f="desc_ar" data-id="${escHtml(String(f.id))}">${escHtml(v('desc_ar'))}</textarea>
+    <label class="admin-fund-label">الوصف بالإنجليزية</label>
+    <textarea class="field-input" rows="4" dir="ltr" data-f="desc_en" data-id="${escHtml(String(f.id))}">${escHtml(v('desc_en'))}</textarea>
+    <div class="admin-fund-grid">
+      <div><label class="admin-fund-label">رأس المال</label>
+        <input class="field-input" type="number" min="0" step="1000" data-f="capital" data-id="${escHtml(String(f.id))}" value="${Number(f.capital)||0}"></div>
+      <div><label class="admin-fund-label">حصة العميل من الأرباح %</label>
+        <input class="field-input" type="number" min="0" max="100" step="1" data-f="client_share_pct" data-id="${escHtml(String(f.id))}" value="${Number(f.client_share_pct)||0}"></div>
+      <div><label class="admin-fund-label">الترتيب</label>
+        <input class="field-input" type="number" step="1" data-f="sort_order" data-id="${escHtml(String(f.id))}" value="${Number(f.sort_order)||0}"></div>
+      <div><label class="admin-fund-label">شكل الكارت</label>
+        <select class="field-input" data-f="card_color" data-id="${escHtml(String(f.id))}">
+          <option value="gold" ${fundColor(f)==='gold'?'selected':''}>دهبي</option>
+          <option value="silver" ${fundColor(f)==='silver'?'selected':''}>فضي</option>
+          <option value="green" ${fundColor(f)==='green'?'selected':''}>أخضر</option>
+          <option value="bronze" ${fundColor(f)==='bronze'?'selected':''}>برونزي</option>
+        </select></div>
+    </div>
+    <label class="admin-fund-label">العملة</label>
+    <div class="currency-toggle" style="margin-top:4px;">
+      <button type="button" class="currency-toggle-btn fundCurBtn ${f.currency==='SAR'?'active':''}" data-id="${escHtml(String(f.id))}" data-currency="SAR">﷼ ريال</button>
+      <button type="button" class="currency-toggle-btn fundCurBtn ${f.currency==='SAR'?'':'active'}" data-id="${escHtml(String(f.id))}" data-currency="USD">$ دولار</button>
+    </div>
+    <label class="admin-fund-label">الشارة — مستقلة تمامًا عن الشكل</label>
+    <select class="field-input" data-f="featured" data-id="${escHtml(String(f.id))}">
+      <option value="0" ${f.featured?'':'selected'}>بدون شارة</option>
+      <option value="1" ${f.featured?'selected':''}>الأكثر شمولاً</option>
+    </select>
+    <label class="admin-fund-label">رابط الدفع (اختياري — لو موجود الزرار يفتحه ومش بيسجّل طلب)</label>
+    <input class="field-input" data-f="payment_link" data-id="${escHtml(String(f.id))}" value="${escHtml(v('payment_link'))}" dir="ltr" placeholder="https://...">
+    <div class="admin-fund-actions">
+      <button class="modal-btn primary" style="width:auto;padding:8px 14px;" data-fund-save="${escHtml(String(f.id))}">حفظ التعديلات</button>
+      <button class="modal-btn ghost" style="width:auto;padding:8px 14px;" data-fund-toggle="${escHtml(String(f.id))}">${f.active!==false?'إيقاف':'تفعيل'}</button>
+      <button class="modal-btn ghost" style="width:auto;padding:8px 14px;color:var(--sell);" data-fund-del="${escHtml(String(f.id))}">حذف</button>
+    </div>
+  </div>`;
+}
+
+async function renderAdminDashFunds(){
+  const body = document.getElementById('adminDashBody');
+  if(!body || adminDashActiveTab!=='funds') return;
+  await loadAdminFundsCache();
+  const intro = await Promise.all(['funds_intro_title_ar','funds_intro_title_en','funds_intro_body_ar','funds_intro_body_en','funds_strip_text_ar','funds_strip_text_en','funds_strip_enabled'].map(k=> getAppSetting(k)));
+  const iv = (i, d)=> (intro[i] === null || intro[i] === undefined || intro[i] === '') ? (d||'') : intro[i];
+  body.innerHTML = `
+    <div class="admin-section-title">🏦 صناديق الاستثمار</div>
+    <div class="admin-toolbar"><span style="font-size:12px;color:var(--text-dim);">شهادات استثمار منفصلة تمامًا عن الباقات — طلبها لا يفتح حساب تداول حقيقي.</span></div>
+
+    <div class="admin-fund-panel">
+      <div class="admin-section-title" style="margin-top:0;">📝 نص التعريف والشريط</div>
+      <label class="admin-fund-label">عنوان التعريف بالعربية</label>
+      <input class="field-input" id="fundsIntroTitleAr" value="${escHtml(iv(0,''))}">
+      <label class="admin-fund-label">عنوان التعريف بالإنجليزية</label>
+      <input class="field-input" id="fundsIntroTitleEn" dir="ltr" value="${escHtml(iv(1,''))}">
+      <label class="admin-fund-label">نص التعريف بالعربية</label>
+      <textarea class="field-input" rows="4" id="fundsIntroBodyAr">${escHtml(iv(2,''))}</textarea>
+      <label class="admin-fund-label">نص التعريف بالإنجليزية</label>
+      <textarea class="field-input" rows="4" dir="ltr" id="fundsIntroBodyEn">${escHtml(iv(3,''))}</textarea>
+      <div class="admin-fund-grid">
+        <div><label class="admin-fund-label">نص الشريط بالعربية</label>
+          <input class="field-input" id="fundsStripAr" value="${escHtml(iv(4,'صناديق الاستثمار المتاحة حالياً'))}"></div>
+        <div><label class="admin-fund-label">نص الشريط بالإنجليزية</label>
+          <input class="field-input" id="fundsStripEn" dir="ltr" value="${escHtml(iv(5,'Investment funds are available now'))}"></div>
+      </div>
+      <label class="admin-fund-label">الشريط ظاهر للعملاء؟</label>
+      <select class="field-input" id="fundsStripEnabled">
+        <option value="1" ${String(iv(6,'1'))!=='0'?'selected':''}>ظاهر</option>
+        <option value="0" ${String(iv(6,'1'))==='0'?'selected':''}>مخفي</option>
+      </select>
+      <div class="admin-fund-actions">
+        <button class="modal-btn primary" style="width:auto;padding:8px 14px;" id="fundsIntroSaveBtn">حفظ النصوص</button>
+        <span id="fundsIntroMsg" style="font-size:12px;"></span>
+      </div>
+    </div>
+
+    <div class="admin-fund-panel">
+      <div class="admin-section-title" style="margin-top:0;">➕ إضافة صندوق جديد</div>
+      <div class="admin-fund-grid">
+        <div><label class="admin-fund-label">الاسم بالعربية</label><input class="field-input" id="fundNewNameAr"></div>
+        <div><label class="admin-fund-label">الاسم بالإنجليزية</label><input class="field-input" id="fundNewNameEn" dir="ltr"></div>
+      </div>
+      <label class="admin-fund-label">الوصف بالعربية</label>
+      <textarea class="field-input" rows="3" id="fundNewDescAr"></textarea>
+      <label class="admin-fund-label">الوصف بالإنجليزية</label>
+      <textarea class="field-input" rows="3" dir="ltr" id="fundNewDescEn"></textarea>
+      <div class="admin-fund-grid">
+        <div><label class="admin-fund-label">رأس المال</label><input class="field-input" type="number" min="0" step="1000" id="fundNewCapital" value="30000"></div>
+        <div><label class="admin-fund-label">حصة العميل %</label><input class="field-input" type="number" min="0" max="100" step="1" id="fundNewShare" value="50"></div>
+        <div><label class="admin-fund-label">الترتيب</label><input class="field-input" type="number" step="1" id="fundNewSort" value="${(adminFundsCache.length||0)+1}"></div>
+        <div><label class="admin-fund-label">شكل الكارت</label>
+          <select class="field-input" id="fundNewColor">
+            <option value="gold">دهبي</option><option value="silver">فضي</option><option value="green">أخضر</option><option value="bronze">برونزي</option>
+          </select></div>
+      </div>
+      <label class="admin-fund-label">العملة</label>
+      <div class="currency-toggle" style="margin-top:4px;">
+        <button type="button" class="currency-toggle-btn fundCurBtn" data-id="new" data-currency="SAR">﷼ ريال</button>
+        <button type="button" class="currency-toggle-btn fundCurBtn active" data-id="new" data-currency="USD">$ دولار</button>
+      </div>
+      <label class="admin-fund-label">الشارة — مستقلة تمامًا عن الشكل</label>
+      <select class="field-input" id="fundNewFeatured"><option value="0">بدون شارة</option><option value="1">الأكثر شمولاً</option></select>
+      <label class="admin-fund-label">رابط الدفع (اختياري)</label>
+      <input class="field-input" id="fundNewLink" dir="ltr" placeholder="https://...">
+      <div class="admin-fund-actions">
+        <button class="modal-btn primary" style="width:auto;padding:8px 14px;" id="fundAddBtn">إضافة الصندوق</button>
+        <span id="fundAddMsg" style="font-size:12px;"></span>
+      </div>
+    </div>
+
+    <div class="admin-section-title">📋 الصناديق الحالية (${adminFundsCache.length})</div>
+    <div id="adminFundsList">${adminFundsCache.length ? adminFundsCache.map(adminFundRowHTML).join('') : '<div class="modal-note">لا توجد صناديق بعد. أضف أول صندوق من الأعلى، أو نفّذ ملف الـ SQL لتتحمّل الشهادات الثلاثة.</div>'}</div>
+
+    <div class="admin-fund-panel">
+      <div class="admin-section-title" style="margin-top:0;">🙈 إخفاء صندوق عن عميل معيّن</div>
+      <div class="admin-fund-grid">
+        <div><label class="admin-fund-label">إيميل العميل</label><input class="field-input" id="fundHideEmail" dir="ltr" placeholder="client@example.com"></div>
+        <div><label class="admin-fund-label">الصندوق</label>
+          <select class="field-input" id="fundHideFundId">
+            ${adminFundsCache.map(f=>`<option value="${escHtml(String(f.id))}">${escHtml(f.name_ar||String(f.id))}</option>`).join('')}
+          </select></div>
+      </div>
+      <div class="admin-fund-actions">
+        <button class="modal-btn primary" style="width:auto;padding:8px 14px;" id="fundHideBtn">إخفاء</button>
+        <span id="fundHideMsg" style="font-size:12px;"></span>
+      </div>
+      <div class="admin-section-title">القائمة المخفية (${adminFundVisibility.length})</div>
+      <div id="adminFundHiddenList">${adminFundVisibility.length ? adminFundVisibility.map(v=>`
+        <div class="admin-fund-hidden-row">
+          <span>${escHtml(v.email)} — ${escHtml((adminFundsCache.find(f=>String(f.id)===String(v.fund_id))||{}).name_ar || String(v.fund_id))}</span>
+          <button class="admin-mini-btn" data-fund-unhide="${escHtml(String(v.id))}">إظهار</button>
+        </div>`).join('') : '<div class="modal-note">لا يوجد عملاء مخفي عنهم أي صندوق.</div>'}</div>
+    </div>
+  `;
+  wireAdminFundsTab();
+}
+
+function wireAdminFundsTab(){
+  const num = (id)=>{ const el = document.getElementById(id); return el ? parseFloat(el.value) : NaN; };
+  const val = (id)=>{ const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+  const curOf = (id)=>{ const b = document.querySelector(`.fundCurBtn[data-id="${CSS.escape(String(id))}"].active`); return b ? b.dataset.currency : 'USD'; };
+  document.querySelectorAll('.fundCurBtn').forEach(btn=>{
+    btn.onclick = ()=> document.querySelectorAll(`.fundCurBtn[data-id="${CSS.escape(btn.dataset.id)}"]`).forEach(b=> b.classList.toggle('active', b===btn));
+  });
+
+  const saveIntro = async ()=>{
+    const msgEl = document.getElementById('fundsIntroMsg');
+    const pairs = [
+      ['funds_intro_title_ar', val('fundsIntroTitleAr')],
+      ['funds_intro_title_en', val('fundsIntroTitleEn')],
+      ['funds_intro_body_ar',  val('fundsIntroBodyAr')],
+      ['funds_intro_body_en',  val('fundsIntroBodyEn')],
+      ['funds_strip_text_ar',  val('fundsStripAr')],
+      ['funds_strip_text_en',  val('fundsStripEn')],
+      ['funds_strip_enabled',  val('fundsStripEnabled')]
+    ];
+    try {
+      for(const [k,v] of pairs){
+        const { error } = await supabaseClient.rpc('admin_set_app_setting', { setting_key:k, setting_value:v });
+        if(error) throw error;
+      }
+      fundsIntro.title_ar = pairs[0][1]; fundsIntro.title_en = pairs[1][1];
+      fundsIntro.body_ar = pairs[2][1];  fundsIntro.body_en = pairs[3][1];
+      fundsStrip.text_ar = pairs[4][1];  fundsStrip.text_en = pairs[5][1];
+      fundsStrip.enabled = pairs[6][1] !== '0';
+      renderFundsStrip(true);
+      logAdmin('save_fund_texts', null, { keys: pairs.map(p=>p[0]) });
+      if(msgEl){ msgEl.style.color='var(--buy)'; msgEl.textContent='تم الحفظ.'; }
+    } catch(err){
+      if(msgEl){ msgEl.style.color='var(--sell)'; msgEl.textContent='فشل الحفظ: '+(err.message||'حاول مرة أخرى.'); }
+    }
+  };
+  const introBtn = document.getElementById('fundsIntroSaveBtn');
+  if(introBtn) introBtn.onclick = saveIntro;
+
+  const addBtn = document.getElementById('fundAddBtn');
+  if(addBtn) addBtn.onclick = async ()=>{
+    const msgEl = document.getElementById('fundAddMsg');
+    const nameAr = val('fundNewNameAr');
+    if(!nameAr){ if(msgEl){ msgEl.style.color='var(--sell)'; msgEl.textContent='اكتب اسم الصندوق بالعربية.'; } return; }
+    addBtn.disabled = true;
+    try {
+      const { error } = await supabaseClient.rpc('admin_fund_upsert', {
+        p_id: null,
+        p_name_ar: nameAr, p_name_en: val('fundNewNameEn'), p_desc_ar: val('fundNewDescAr'), p_desc_en: val('fundNewDescEn'),
+        p_capital: num('fundNewCapital') || 0, p_client_share_pct: num('fundNewShare') || 0,
+        p_sort_order: num('fundNewSort') || 0, p_featured: val('fundNewFeatured') === '1',
+        p_payment_link: val('fundNewLink'),
+        p_card_color: val('fundNewColor') || 'gold', p_currency: curOf('new')
+      });
+      if(error) throw error;
+      logAdmin('add_fund', null, { name: nameAr });
+      await renderAdminDashFunds();
+    } catch(err){
+      addBtn.disabled = false;
+      if(msgEl){ msgEl.style.color='var(--sell)'; msgEl.textContent='فشل الإضافة: '+(err.message||'تأكد أن جدول الصناديق موجود (ملف SQL).'); }
+    }
+  };
+
+  document.querySelectorAll('[data-fund-save]').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const id = btn.dataset.fundSave;
+      const read = (f)=>{
+        const el = document.querySelector(`[data-f="${f}"][data-id="${CSS.escape(id)}"]`);
+        return el ? el.value : '';
+      };
+      try {
+        const { error } = await supabaseClient.rpc('admin_fund_upsert', {
+          p_id: id,
+          p_name_ar: read('name_ar').trim(), p_name_en: read('name_en').trim(),
+          p_desc_ar: read('desc_ar').trim(), p_desc_en: read('desc_en').trim(),
+          p_capital: parseFloat(read('capital')) || 0, p_client_share_pct: parseFloat(read('client_share_pct')) || 0,
+          p_sort_order: parseFloat(read('sort_order')) || 0, p_featured: read('featured') === '1',
+          p_payment_link: read('payment_link').trim(),
+          p_card_color: read('card_color') || 'gold', p_currency: curOf(id)
+        });
+        if(error) throw error;
+        logAdmin('edit_fund', null, { id });
+        await renderAdminDashFunds();
+      } catch(err){ alert('فشل الحفظ: '+(err.message||'حاول مرة أخرى.')); }
+    };
+  });
+
+  document.querySelectorAll('[data-fund-toggle]').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const id = btn.dataset.fundToggle;
+      const f = adminFundsCache.find(x=>String(x.id)===String(id));
+      if(!f) return;
+      try {
+        const { error } = await supabaseClient.rpc('admin_fund_set_active', { p_id: id, p_active: f.active === false });
+        if(error) throw error;
+        logAdmin(f.active===false?'activate_fund':'deactivate_fund', null, { id });
+        await renderAdminDashFunds();
+      } catch(err){ alert('فشل التغيير: '+(err.message||'حاول مرة أخرى.')); }
+    };
+  });
+
+  document.querySelectorAll('[data-fund-del]').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const id = btn.dataset.fundDel;
+      if(!confirm('حذف هذا الصندوق نهائيًا؟')) return;
+      try {
+        const { error } = await supabaseClient.rpc('admin_fund_delete', { p_id: id });
+        if(error) throw error;
+        logAdmin('delete_fund', null, { id });
+        await renderAdminDashFunds();
+      } catch(err){ alert('فشل الحذف: '+(err.message||'حاول مرة أخرى.')); }
+    };
+  });
+
+  const hideBtn = document.getElementById('fundHideBtn');
+  if(hideBtn) hideBtn.onclick = async ()=>{
+    const msgEl = document.getElementById('fundHideMsg');
+    const email = (document.getElementById('fundHideEmail').value || '').trim().toLowerCase();
+    const fundId = document.getElementById('fundHideFundId').value;
+    if(!email.includes('@')){ if(msgEl){ msgEl.style.color='var(--sell)'; msgEl.textContent='إيميل غير صحيح.'; } return; }
+    try {
+      const { error } = await supabaseClient.rpc('admin_hide_fund', { p_fund_id: fundId, p_email: email });
+      if(error) throw error;
+      logAdmin('hide_fund', email, { fund: fundId });
+      await renderAdminDashFunds();
+    } catch(err){
+      if(msgEl){ msgEl.style.color='var(--sell)'; msgEl.textContent='فشل الإخفاء: '+(err.message||'ربما العميل مخفي بالفعل.'); }
+    }
+  };
+
+  document.querySelectorAll('[data-fund-unhide]').forEach(btn=>{
+    btn.onclick = async ()=>{
+      try {
+        const { error } = await supabaseClient.rpc('admin_unhide_fund', { p_id: btn.dataset.fundUnhide });
+        if(error) throw error;
+        logAdmin('unhide_fund', null, { row: btn.dataset.fundUnhide });
+        await renderAdminDashFunds();
+      } catch(err){ alert('فشل الإظهار: '+(err.message||'حاول مرة أخرى.')); }
+    };
+  });
+}
+
+/* ---- Requests tab: fund requests ---- */
+async function loadPendingFundRequests(){
+  const listEl = document.getElementById('pendingFundsList');
+  if(!listEl) return;
+  listEl.innerHTML = `<div class="modal-note">جاري التحميل...</div>`;
+  try {
+    const { data, error } = await supabaseClient.from('fund_requests').select('*').eq('status','pending').order('created_at', { ascending:false });
+    if(error) throw error;
+    pendingFundsData = data || [];
+  } catch(err){
+    pendingFundsData = [];
+    listEl.innerHTML = `<div class="modal-note">تعذّر تحميل طلبات الصناديق (${escHtml(err.message||'جدول غير موجود')}).</div>`;
+    return;
+  }
+  if(!pendingFundsData.length){ listEl.innerHTML = `<div class="modal-note">لا توجد طلبات شهادات معلّقة حاليًا.</div>`; return; }
+  if(!adminFundsCache.length) await loadAdminFundsCache();
+  listEl.innerHTML = pendingFundsData.map((r,i)=>{
+    const f = adminFundsCache.find(x=> String(x.id) === String(r.fund_id));
+    const dateLabel = new Date(r.created_at).toLocaleString('ar-EG');
+    return `
+      <div class="plan-card" style="text-align:right;">
+        <div class="plan-name">${escHtml(r.email || '')}</div>
+        <div class="plan-desc">الشهادة: ${escHtml(f ? (f.name_ar || String(f.id)) : String(r.fund_id || '—'))}</div>
+        <div class="plan-desc">رأس المال: ${f ? fmt(Number(f.capital)||0,0)+' $' : '—'} · حصة العميل: ${f ? fmt(Number(f.client_share_pct)||0,0)+'%' : '—'}</div>
+        <div class="plan-desc">الهاتف: ${escHtml(r.phone || '—')} · ${dateLabel}</div>
+        <button class="modal-btn primary" style="margin-top:8px;" data-fund-approve="${escHtml(String(r.id))}">✅ موافقة على الطلب</button>
+        <button class="modal-btn" style="margin-top:8px;" data-fund-reject="${escHtml(String(r.id))}">✕ رفض الطلب</button>
+        <div class="modal-note" data-fund-msg="${escHtml(String(r.id))}" style="margin-top:6px;"></div>
+      </div>`;
+  }).join('');
+
+  listEl.querySelectorAll('[data-fund-approve]').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const id = btn.dataset.fundApprove;
+      const row = pendingFundsData.find(x=> String(x.id) === String(id));
+      if(!row) return;
+      const msgEl = listEl.querySelector(`[data-fund-msg="${id}"]`);
+      btn.disabled = true;
+      try {
+        const { error } = await supabaseClient.rpc('admin_set_fund_request_status', { p_id: id, p_status: 'approved' });
+        if(error) throw error;
+        const f = adminFundsCache.find(x=> String(x.id) === String(row.fund_id));
+        const statusPair = bilingualText(()=> t('notifStatusApproved'));
+        adminNotifyUser(row.email, bl('تمت الموافقة على طلب الشهادة', 'Your certificate request was approved'),
+          bl(`${f ? (f.name_ar || '') : ''} · ${statusPair.ar}`, `${f ? (f.name_en || '') : ''} · ${statusPair.en}`));
+        logAdmin('approve_fund_request', row.email, { fund: row.fund_id });
+        if(msgEl){ msgEl.style.color='var(--buy)'; msgEl.textContent='تمت الموافقة، ووصل إشعار للعميل.'; }
+        btn.closest('.plan-card').remove();
+        pendingFundsData = pendingFundsData.filter(x=> String(x.id) !== String(id));
+        updateAdminReqStats();
+        loadSettledFundRequests().then(updateAdminReqStats);
+      } catch(err){
+        btn.disabled = false;
+        if(msgEl){ msgEl.style.color='var(--sell)'; msgEl.textContent='فشل: '+(err.message||'حاول مرة أخرى.'); }
+      }
+    };
+  });
+  listEl.querySelectorAll('[data-fund-reject]').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const id = btn.dataset.fundReject;
+      const row = pendingFundsData.find(x=> String(x.id) === String(id));
+      const msgEl = listEl.querySelector(`[data-fund-msg="${id}"]`);
+      if(!confirm('رفض طلب الشهادة ده؟')) return;
+      btn.disabled = true;
+      try {
+        const { error } = await supabaseClient.rpc('admin_set_fund_request_status', { p_id: id, p_status: 'rejected' });
+        if(error) throw error;
+        logAdmin('reject_fund_request', row ? row.email : null, { fund: row ? row.fund_id : null });
+        if(msgEl){ msgEl.style.color='var(--sell)'; msgEl.textContent='تم الرفض.'; }
+        btn.closest('.plan-card').remove();
+        pendingFundsData = pendingFundsData.filter(x=> String(x.id) !== String(id));
+        updateAdminReqStats();
+        loadSettledFundRequests().then(updateAdminReqStats);
+      } catch(err){
+        btn.disabled = false;
+        if(msgEl){ msgEl.style.color='var(--sell)'; msgEl.textContent='فشل: '+(err.message||'حاول مرة أخرى.'); }
+      }
+    };
+  });
+}
+
+/* ---- Requests tab: settled fund requests (approved / rejected) ---- */
+/* Read-only archive of the certificate requests the admin has already acted on.
+   Same admin gate as the pending list: the fund_requests policy already lets an
+   admin select every row, so this needs no new policy, grant or function.
+   Newest first, capped at the 100 most recent so it cannot grow unbounded. */
+async function loadSettledFundRequests(){
+  const listEl = document.getElementById('settledFundsList');
+  if(!listEl) return;
+  listEl.innerHTML = `<div class="modal-note">جاري التحميل...</div>`;
+  try {
+    const { data, error } = await supabaseClient.from('fund_requests')
+      .select('*')
+      .in('status', ['approved','rejected'])
+      .order('created_at', { ascending:false })
+      .limit(100);
+    if(error) throw error;
+    settledFundsData = data || [];
+  } catch(err){
+    settledFundsData = [];
+    listEl.innerHTML = `<div class="modal-note">تعذّر تحميل الطلبات المحسومة (${escHtml(err.message||'جدول غير موجود')}).</div>`;
+    return;
+  }
+  if(!settledFundsData.length){ listEl.innerHTML = `<div class="modal-note">لا توجد طلبات محسومة بعد.</div>`; return; }
+  if(!adminFundsCache.length) await loadAdminFundsCache();
+  listEl.innerHTML = settledFundsData.map(r=>{
+    const f = adminFundsCache.find(x=> String(x.id) === String(r.fund_id));
+    const dateLabel = new Date(r.created_at).toLocaleString('ar-EG');
+    const approved = r.status === 'approved';
+    return `
+      <div class="plan-card" style="text-align:right;">
+        <div class="plan-name">${escHtml(r.email || '')}</div>
+        <div class="plan-desc">الشهادة: ${escHtml(f ? (f.name_ar || String(f.id)) : String(r.fund_id || '—'))}</div>
+        <div class="plan-desc">رأس المال: ${f ? fmt(Number(f.capital)||0,0)+' $' : '—'} · حصة العميل: ${f ? fmt(Number(f.client_share_pct)||0,0)+'%' : '—'}</div>
+        <div class="plan-desc">الهاتف: ${escHtml(r.phone || '—')} · ${dateLabel}</div>
+        <div class="plan-desc">الحالة: <span style="color:${approved ? 'var(--buy)' : 'var(--sell)'};font-weight:700;">${approved ? '✅ موافق عليه' : '✕ مرفوض'}</span></div>
+      </div>`;
+  }).join('');
+}
+
 /* ---- collapsible request sections (newest first inside each) ---- */
 const adminReqOpen = {};   // list element id -> true when expanded (collapsed by default)
 const adminReqSections = [
@@ -6926,8 +7918,11 @@ const adminReqSections = [
   ['pendingCashbackList',    '🎁 طلبات كاش باك'],
   ['pendingDepositsList',    '📈 طلبات إيداع'],
   ['pendingWithdrawalsList', '📉 طلبات سحب'],
+  ['pendingTransfersList',   '🔁 طلبات التحويل'],
   ['pendingSupportList',     '💬 طلبات الدعم'],
-  ['pendingBricsList',       '🪙 طلبات حجز BRICS']
+  ['pendingBricsList',       '🪙 طلبات حجز BRICS'],
+  ['pendingFundsList',       '🏦 طلبات الصناديق'],
+  ['settledFundsList',       '✅ الطلبات المحسومة']
 ];
 function adminReqSectionHTML(listId, title){
   const open = !!adminReqOpen[listId];
@@ -6958,9 +7953,13 @@ function updateAdminReqStats(){
     document.getElementById('statCashbackNum').textContent = countCards('pendingCashbackList');
     document.getElementById('statDepositsNum').textContent = countCards('pendingDepositsList');
     document.getElementById('statWithdrawalsNum').textContent = countCards('pendingWithdrawalsList');
+    const transfersStatEl = document.getElementById('statTransfersNum');
+    if(transfersStatEl) transfersStatEl.textContent = countCards('pendingTransfersList');
     document.getElementById('statSupportNum').textContent = countCards('pendingSupportList');
     document.getElementById('statBricsNum').textContent = countCards('pendingBricsList');
-    ['statSubsNum','statCashbackNum','statDepositsNum','statWithdrawalsNum','statSupportNum','statBricsNum'].forEach(id=>{
+    const fundsStatEl = document.getElementById('statFundsNum');
+    if(fundsStatEl) fundsStatEl.textContent = countCards('pendingFundsList');
+    ['statSubsNum','statCashbackNum','statDepositsNum','statWithdrawalsNum','statTransfersNum','statSupportNum','statBricsNum','statFundsNum'].forEach(id=>{
       const e = document.getElementById(id);
       if(e) e.className = 'num ' + (Number(e.textContent)>0 ? 'warn' : '');
     });
@@ -6969,9 +7968,10 @@ function updateAdminReqStats(){
     const badge = document.getElementById('cnt_' + id);
     if(!badge) return;
     const n = countCards(id);
+    const neutral = (id === 'settledFundsList');   // settled rows are history, not work waiting
     badge.textContent = n;
-    badge.style.background = n > 0 ? 'var(--sell-dim)' : 'var(--bg-panel)';
-    badge.style.color = n > 0 ? 'var(--sell)' : 'var(--text-dim)';
+    badge.style.background = (n > 0 && !neutral) ? 'var(--sell-dim)' : 'var(--bg-panel)';
+    badge.style.color = (n > 0 && !neutral) ? 'var(--sell)' : 'var(--text-dim)';
   });
 }
 
@@ -7109,7 +8109,7 @@ function paintAdminDashUsers(){
     if(tb){ tb.innerHTML = userRowsHTML(adminDashUsersList.filter(u=> !q2 || u.email.toLowerCase().includes(q2))); wireUserRows(); }
   };
   document.getElementById('exportUsersCSVBtn').onclick = ()=>{
-    if(!adminDashUsersList.length){ pushNotification('لا يوجد شيء للتصدير', 'لا يوجد عملاء بعد.'); return; }
+    if(!adminDashUsersList.length){ if(window.adminToast) window.adminToast('لا يوجد شيء للتصدير — لا يوجد عملاء بعد.', 'err'); return; }
     const headers = ['الإيميل','الرصيد','عدد الباقات','مجمّد؟'];
     const dataRows = adminDashUsersList.map(u=> [u.email, u.balance, u.plan_count, u.frozen ? 'نعم' : 'لا']);
     downloadCSV(`قائمة_العملاء_${new Date().toISOString().slice(0,10)}.csv`, headers, dataRows);
@@ -7130,6 +8130,9 @@ function paintAdminDashUsers(){
       msgEl.style.color='var(--buy)'; msgEl.textContent = `تم! الرصيد الجديد: ${fmt(data,2)} ${curSym(admCur('adminCurrency'))}`;
       if(currentUser && currentUser.email===email){ setBalFor(admCur('adminCurrency'), Number(data)); updateSummary(); }
       logAdmin('add_balance', email, { amount, currency: admCur('adminCurrency') });
+      adminNotifyUser(email, bl('تمت إضافة رصيد لحسابك', 'Balance added to your account'),
+        bl(`${fmt(amount,2)} ${curWordAr(admCur('adminCurrency'))} · الرصيد الجديد: ${fmt(data,2)} ${curWordAr(admCur('adminCurrency'))}`,
+           `${fmt(amount,2)} ${curWordEn(admCur('adminCurrency'))} · new balance: ${fmt(data,2)} ${curWordEn(admCur('adminCurrency'))}`));
       await renderAdminDashUsers();
     } catch(err){ msgEl.style.color='var(--sell)'; msgEl.textContent='فشل: '+(err.message||'تأكد أن العميل مسجّل.'); }
   };
@@ -7151,6 +8154,9 @@ function paintAdminDashUsers(){
       msgEl.style.color='var(--buy)'; msgEl.textContent = `تم! الرصيد الجديد: ${fmt(newBalance,2)} ${curSym(admCur('adminDeductCurrency'))}`;
       if(currentUser && currentUser.email===email){ setBalFor(admCur('adminDeductCurrency'), newBalance); updateSummary(); }
       logAdmin('deduct_balance', email, { amount, currency: admCur('adminDeductCurrency') });
+      adminNotifyUser(email, bl('تم خصم رصيد من حسابك', 'Balance deducted from your account'),
+        bl(`${fmt(Math.abs(amount),2)} ${curWordAr(admCur('adminDeductCurrency'))} · الرصيد الجديد: ${fmt(newBalance,2)} ${curWordAr(admCur('adminDeductCurrency'))}`,
+           `${fmt(Math.abs(amount),2)} ${curWordEn(admCur('adminDeductCurrency'))} · new balance: ${fmt(newBalance,2)} ${curWordEn(admCur('adminDeductCurrency'))}`));
       await renderAdminDashUsers();
     } catch(err){ msgEl.style.color='var(--sell)'; msgEl.textContent='فشل: '+(err.message||'تأكد أن العميل مسجّل.'); }
   };
@@ -7237,7 +8243,9 @@ function paintAdminDashUsers(){
       });
       if(error) throw error;
       msgEl.style.color='var(--buy)'; msgEl.textContent = `تم! أُضيفت ${qty} ${sym.name} لمحفظة ${email} بسعر ${fmt(price, sym.decimals)}.`;
-      
+      adminNotifyUser(email, bl('تمت إضافة صفقة إلى محفظتك', 'A position was added to your portfolio'),
+        bl(`${fmt(qty,2)} ${unitWordIn('ar', sym)} ${sym.name} · سعر الدخول ${fmt(price, sym.decimals)} · هدف البيع ${fmt(target, sym.decimals)}`,
+           `${fmt(qty,2)} ${unitWordIn('en', sym)}${Math.abs(qty-1) > 1e-9 ? 's' : ''} ${sym.name} · entry ${fmt(price, sym.decimals)} · sell target ${fmt(target, sym.decimals)}`));
     } catch(err){ msgEl.style.color='var(--sell)'; msgEl.textContent='فشل: '+(err.message||'تأكد أن العميل مسجّل.'); }
   };
   document.getElementById('adminUngiftSubmitBtn').onclick = async ()=>{
@@ -7413,6 +8421,7 @@ async function renderAdminLogTable(){
     add_balance:'إضافة رصيد', deduct_balance:'خصم رصيد',
     activate_plan:'تفعيل باقة', revoke_plan:'إلغاء باقة', revoke_all_subscriptions:'إلغاء كل الاشتراكات',
     freeze_account:'تجميد حساب', unfreeze_account:'إلغاء تجميد حساب',
+    approve_fund_request:'الموافقة على طلب شهادة', reject_fund_request:'رفض طلب شهادة',
   };
   el.innerHTML = `
     <div class="admin-toolbar"><span style="font-size:12px;color:var(--text-dim);">آخر ${rows.length} نشاط أدمن — الأحدث أولًا</span></div>
@@ -7574,7 +8583,7 @@ function paintAdminUserDetail(d){
       ${pdRow('طلبات الإيداع', `${(d.requests||{}).deposits||0} (معلّق: ${(d.requests||{}).deposits_pending||0})`)}
       ${pdRow('طلبات السحب', `${(d.requests||{}).withdrawals||0} (معلّق: ${(d.requests||{}).withdrawals_pending||0})`)}
       ${pdRow('طلبات الكاش باك', `${(d.requests||{}).cashback||0} (معلّق: ${(d.requests||{}).cashback_pending||0})`)}
-      ${(d.trade_stats||[]).map(ts=>pdRow('أداء التداول ' + (ts.currency==='USD'?'($)':'(ر.س)'), `${ts.trades} صفقة · رابحة ${ts.wins} · صافي ${Number(ts.net_pnl)>=0?'+':''}${fmt(Number(ts.net_pnl),2)} ${curTag(ts.currency)}`)).join('') || pdRow('أداء التداول','لا توجد صفقات مقفولة')}
+      ${(d.trade_stats||[]).map(ts=>pdRow('أداء التداول ' + (ts.currency==='USD'?'($)':'(ر.س)'), `${ts.trades} صفقة · رابحة ${ts.wins} · صافي ${fmtSigned(Number(ts.net_pnl),2)} ${curTag(ts.currency)}`)).join('') || pdRow('أداء التداول','لا توجد صفقات مقفولة')}
     </div>
     <div class="admin-section-title" style="margin-top:16px;">📦 الباقات</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;">${plansHTML}</div>
@@ -7594,6 +8603,8 @@ function paintAdminUserDetail(d){
     if(d.frozen){
       try {
         await supabaseClient.rpc('admin_set_user_frozen', { target_email: d.email, is_frozen: false, reason: null });
+        adminNotifyUser(d.email, bl('تم إلغاء تجميد حسابك', 'Your account was unfrozen'),
+          bl('يمكنك الدخول والتداول الآن.', 'You can sign in and trade again.'));
         await openAdminUserDetail(d.email);
         renderAdminDashUsers();
       } catch(err){ alert('فشل إلغاء التجميد: '+(err.message||'حاول مرة أخرى')); }
@@ -7602,6 +8613,8 @@ function paintAdminUserDetail(d){
       if(reason===null) return; // cancelled
       try {
         await supabaseClient.rpc('admin_set_user_frozen', { target_email: d.email, is_frozen: true, reason: reason||null });
+        adminNotifyUser(d.email, bl('تم تجميد حسابك', 'Your account was frozen'),
+          reason ? bl(reason, reason) : bl('راجع الإدارة لمعرفة السبب.', 'Contact support to learn the reason.'));
         await openAdminUserDetail(d.email);
         renderAdminDashUsers();
       } catch(err){ alert('فشل التجميد: '+(err.message||'حاول مرة أخرى')); }
@@ -7674,6 +8687,9 @@ function openAdminManualCloseModal(email, positionId, symbol, vol){
         position_id: Number(positionId), exit_price: exitPrice
       });
       if(error) throw error;
+      // No page-side notification here on purpose: admin_force_close_position
+      // already writes one for the client, with the symbol and the P&L. Adding
+      // one here would deliver the same action twice.
       closeModal();
       await openAdminUserDetail(email);
       renderAdminDashUsers();
@@ -7932,6 +8948,9 @@ function openAdminModal(){
       if(error) throw error;
       msgEl.style.color = 'var(--buy)';
       msgEl.textContent = `تم! الرصيد الجديد لـ ${email}: ${fmt(data,2)} ${curSym(admCur('adminCurrency'))}`;
+      adminNotifyUser(email, bl('تمت إضافة رصيد لحسابك', 'Balance added to your account'),
+        bl(`${fmt(amount,2)} ${curWordAr(admCur('adminCurrency'))} · الرصيد الجديد: ${fmt(data,2)} ${curWordAr(admCur('adminCurrency'))}`,
+           `${fmt(amount,2)} ${curWordEn(admCur('adminCurrency'))} · new balance: ${fmt(data,2)} ${curWordEn(admCur('adminCurrency'))}`));
       if(currentUser && currentUser.email===email){ setBalFor(admCur('adminCurrency'), Number(data)); updateSummary(); }
     } catch(err){
       msgEl.style.color = 'var(--sell)';
@@ -7968,6 +8987,9 @@ function openAdminModal(){
       }
       msgEl.style.color = 'var(--buy)';
       msgEl.textContent = `تم! الرصيد الجديد لـ ${email}: ${fmt(newBalance,2)} ${curSym(admCur('adminDeductCurrency'))}`;
+      adminNotifyUser(email, bl('تم خصم رصيد من حسابك', 'Balance deducted from your account'),
+        bl(`${fmt(deduction,2)} ${curWordAr(admCur('adminDeductCurrency'))} · الرصيد الجديد: ${fmt(newBalance,2)} ${curWordAr(admCur('adminDeductCurrency'))}`,
+           `${fmt(deduction,2)} ${curWordEn(admCur('adminDeductCurrency'))} · new balance: ${fmt(newBalance,2)} ${curWordEn(admCur('adminDeductCurrency'))}`));
       if(currentUser && currentUser.email===email){ setBalFor(admCur('adminDeductCurrency'), newBalance); updateSummary(); }
     } catch(err){
       msgEl.style.color = 'var(--sell)';
@@ -7996,6 +9018,9 @@ function openAdminModal(){
       if(error) throw error;
       msgEl.style.color = 'var(--buy)';
       msgEl.textContent = `تم! أُضيفت ${qty} ${sym.name} لمحفظة ${email} بسعر ${fmt(price, sym.decimals)}.`;
+      adminNotifyUser(email, bl('تمت إضافة صفقة إلى محفظتك', 'A position was added to your portfolio'),
+        bl(`${fmt(qty,2)} ${unitWordIn('ar', sym)} ${sym.name} · سعر الدخول ${fmt(price, sym.decimals)} · هدف البيع ${fmt(target, sym.decimals)}`,
+           `${fmt(qty,2)} ${unitWordIn('en', sym)}${Math.abs(qty-1) > 1e-9 ? 's' : ''} ${sym.name} · entry ${fmt(price, sym.decimals)} · sell target ${fmt(target, sym.decimals)}`));
     } catch(err){
       msgEl.style.color = 'var(--sell)';
       msgEl.textContent = 'فشل التنفيذ: ' + (err.message || 'تأكد من أن هذا العميل قد سجّل حسابًا على المنصة مسبقًا.');
@@ -8047,7 +9072,7 @@ function openPortfolioModal(){
       closed: closedTrades.filter(tr=> tr.currency === cur).length
     };
   };
-  const signed = (v)=> (v>=0?'+':'') + fmt(v,2);
+  const signed = (v)=> fmtSigned(v,2);
   const stat = (label, value, color)=> `
     <div style="background:var(--bg-panel-raised);border:1px solid var(--border-soft);border-radius:10px;padding:10px 12px;">
       <div style="font-size:11px;color:var(--text-dim);margin-bottom:3px;">${label}</div>
@@ -8291,10 +9316,22 @@ function readPersonalDetailsForm(msgElId){
     p_alt_number: val('pdAltNumber'),
   };
   const required = ['p_birth_country_iso','p_birth_city','p_city','p_district','p_street','p_postal_code','p_building_number','p_unit_number','p_national_id','p_marital_status','p_education_level','p_whatsapp_number'];
-  const missing = required.some(k=> !fields[k]);
-  if(missing){
+  const pdFieldIds = { p_birth_country_iso:'pdBirthCountry', p_birth_city:'pdBirthCity', p_city:'pdCity', p_district:'pdDistrict', p_street:'pdStreet', p_postal_code:'pdPostalCode', p_building_number:'pdBuildingNumber', p_unit_number:'pdUnitNumber', p_national_id:'pdNationalId', p_marital_status:'pdMaritalStatus', p_education_level:'pdEducationLevel', p_whatsapp_number:'pdWhatsappNumber' };
+  const missingKeys = required.filter(k=> !fields[k]);
+  document.querySelectorAll('.pd-missing').forEach(el=> el.classList.remove('pd-missing'));
+  missingKeys.forEach(k=>{
+    const fld = document.getElementById(pdFieldIds[k]);
+    if(!fld) return;
+    fld.classList.add('pd-missing');
+    const clearMark = ()=>{ fld.classList.remove('pd-missing'); fld.removeEventListener('input', clearMark); fld.removeEventListener('change', clearMark); };
+    fld.addEventListener('input', clearMark);
+    fld.addEventListener('change', clearMark);
+  });
+  if(missingKeys.length){
     const el = document.getElementById(msgElId);
     if(el){ el.style.color='var(--sell)'; el.textContent = t('pdRequiredMsg'); el.style.display='block'; }
+    const firstEmpty = document.getElementById(pdFieldIds[missingKeys[0]]);
+    if(firstEmpty && firstEmpty.scrollIntoView) firstEmpty.scrollIntoView({ block:'center', behavior:'smooth' });
     return null;
   }
   return fields;
@@ -8472,7 +9509,9 @@ async function requestSubscription(planId, phone){
     <button class="modal-btn primary" id="subDoneBtn">${t('closeBtn')}</button>
   `);
   document.getElementById('subDoneBtn').onclick = closeModal;
-  pushNotification(bilingualText(()=> t('subSuccessNotifTitle')), bilingualText(()=> t(plan.nameKey)));
+  pushNotification(
+    bilingualText(()=> t('subSuccessNotifTitle')),
+    bilingualText(()=> `${t(plan.nameKey)} · ${fmt(effectivePlanPrice(plan),2)} ${planCurrencyLabel(plan)} · ${t('notifStatusAwaiting')}`));
 }
 
 /* ============ Cash-back deposit request ============ */
@@ -8568,6 +9607,103 @@ function openAddBalanceModal(fixedCur){
     requestAddBalance(amount, phone, depositCurrency);
   };
 }
+function openTransferModal(fromCur){
+  fromCur = fromCur === 'USD' ? 'USD' : 'SAR';
+  const toCur = fromCur === 'USD' ? 'SAR' : 'USD';
+  if(!currentUser){
+    openLoginModal();
+    return;
+  }
+  const fromWord = fromCur === 'USD' ? t('currencyUSD') : t('currencySAR');
+  const toLabel = toCur === 'USD' ? '$ ' + t('currencyUSD') : '﷼ ' + t('currencySAR');
+  openModal(t('transferTitle'), `
+    <div class="modal-note">${t('transferIntro')}</div>
+    <div class="modal-note" style="color:var(--buy);font-weight:600;">${t('balance')}: ${fmt(balFor(fromCur),2)} ${fromWord}</div>
+    <div class="form-row">
+      <span class="field-label">${t('transferAmountLabel')}</span>
+      <input class="field-input" style="text-align:start;" id="transferAmountInput" type="number" min="1" step="0.01" placeholder="1000">
+    </div>
+    <div class="modal-note" style="font-weight:700;">${t('transferToLabel')}: ${toLabel}</div>
+    <div class="form-row">
+      <span class="field-label">${t('phoneLabel')}</span>
+      <input class="field-input" style="text-align:start;" id="transferPhoneInput" type="tel" placeholder="05xxxxxxxx">
+    </div>
+    <div id="transferError" style="color:var(--sell);font-size:12.5px;display:none;"></div>
+    <button class="modal-btn primary" id="transferSubmitBtn">${t('transferSubmitBtn')}</button>
+    <button class="modal-btn ghost" id="transferCancelBtn">${t('noBtn')}</button>
+  `);
+  document.getElementById('transferCancelBtn').onclick = closeModal;
+  document.getElementById('transferSubmitBtn').onclick = ()=>{
+    const amount = parseFloat(document.getElementById('transferAmountInput').value);
+    const phone = document.getElementById('transferPhoneInput').value.trim();
+    const errEl = document.getElementById('transferError');
+    if(!amount || amount<=0){
+      errEl.textContent = t('transferAmountErrorMsg');
+      errEl.style.display = 'block';
+      return;
+    }
+    if(amount > balFor(fromCur)){
+      errEl.textContent = t('transferInsufficientBalanceMsg').replace('{balance}', fmt(balFor(fromCur),2));
+      errEl.style.display = 'block';
+      return;
+    }
+    if(phone.length<8){
+      errEl.textContent = t('phoneErrorMsg');
+      errEl.style.display = 'block';
+      return;
+    }
+    requestTransfer(amount, phone, fromCur);
+  };
+}
+
+async function requestTransfer(amount, phone, fromCur){
+  fromCur = fromCur === 'USD' ? 'USD' : 'SAR';
+  const toCur = fromCur === 'USD' ? 'SAR' : 'USD';
+  const fromLabel = t(fromCur==='USD' ? 'currencyUSD' : 'currencySAR');
+  const toLabel = t(toCur==='USD' ? 'currencyUSD' : 'currencySAR');
+  let dbSaved = false;
+  try {
+    const { error } = await supabaseClient.from('transfer_requests').insert({
+      user_id: currentUser.id, email: currentUser.email, phone, amount,
+      from_currency: fromCur, to_currency: toCur, status: 'pending'
+    });
+    if(error) throw error;
+    dbSaved = true;
+  } catch(err){
+    console.warn('transfer request DB insert failed:', err);
+  }
+  logClient('request_transfer', { amount: amount+' '+fromLabel+' -> '+toLabel });
+  try {
+    await notifyWeb3Forms({
+      subject: `طلب تحويل جديد — ${amount} ${fromLabel} إلى ${toLabel}`,
+      from_name: 'كابيتال برو — طلبات تحويل',
+      email: currentUser.email,
+      phone: phone,
+      amount: amount + ' ' + fromLabel,
+      message: `طلب تحويل جديد\nالمبلغ: ${amount} ${fromLabel}\nمن: ${fromLabel}\nإلى: ${toLabel}\nبريد العميل: ${currentUser.email}\nرقم الهاتف: ${phone}${dbSaved?'':'\n⚠️ ملحوظة: فشل تسجيل الطلب في النظام.'}`
+    });
+  } catch(err){
+    console.warn('transfer request email delivery failed:', err);
+  }
+  closeModal();
+  if(!dbSaved){
+    openModal(t('transferSuccessTitle'), `
+      <div class="modal-note">${t('transferPartialFailMsg')}</div>
+      <button class="modal-btn primary" id="transferDoneBtn">${t('closeBtn')}</button>
+    `);
+    document.getElementById('transferDoneBtn').onclick = closeModal;
+    return;
+  }
+  openModal(t('transferSuccessTitle'), `
+    <div class="modal-note">${t('transferSuccessMsg')}</div>
+    <button class="modal-btn primary" id="transferDoneBtn">${t('closeBtn')}</button>
+  `);
+  document.getElementById('transferDoneBtn').onclick = closeModal;
+  pushNotification(
+    bilingualText(()=> t('transferSuccessNotifTitle')),
+    bilingualText(()=> `${fmt(amount,2)} ${t(fromCur==='USD' ? 'currencyUSD' : 'currencySAR')} → ${t(toCur==='USD' ? 'currencyUSD' : 'currencySAR')} · ${t('notifStatusAwaiting')}`));
+}
+
 async function requestAddBalance(amount, phone, currency){
   currency = currency || 'SAR';
   const curLabel = t(currency==='USD' ? 'currencyUSD' : 'currencySAR');
@@ -8611,7 +9747,7 @@ async function requestAddBalance(amount, phone, currency){
   document.getElementById('depositDoneBtn').onclick = closeModal;
   pushNotification(
     bilingualText(()=> t('depositSuccessNotifTitle')),
-    bilingualText(()=> `${fmt(amount,2)} ${t(currency==='USD' ? 'currencyUSD' : 'currencySAR')}`));
+    bilingualText(()=> `${fmt(amount,2)} ${t(currency==='USD' ? 'currencyUSD' : 'currencySAR')} · ${t('notifStatusAwaiting')}`));
 }
 
 async function loadUserBricsSummary(){
@@ -8744,7 +9880,304 @@ async function requestBricsReservation(qty, phone){
     <button class="modal-btn primary" id="bricsDoneBtn">${t('closeBtn')}</button>
   `);
   document.getElementById('bricsDoneBtn').onclick = closeModal;
-  pushNotification(bilingualText(()=> t('bricsSuccessTitle')), bilingualText(()=> String(qty)));
+  pushNotification(
+    bilingualText(()=> t('bricsSuccessTitle')),
+    bilingualText(()=> `${fmt(qty,2)} ${t('unitCoin')} · ${t('notifStatusPending')}`));
+}
+
+/* ============ Investment funds (صناديق الاستثمار) ============
+   A product line of its own, deliberately NOT part of plans_catalog: an
+   approved fund request must never flip the client into a real trading
+   account (checkApprovedPlans only reads subscription_requests). Same shape
+   as the BRICS reservation: its own catalog table, its own requests table,
+   its own admin section. */
+let investmentFunds = [
+  {
+    id:'vip', sort_order:1, active:true, featured:true, capital:60000, client_share_pct:70, payment_link:'', card_color:'gold', currency:'USD',
+    name_ar:'شهادة الروّاد (VIP) — رأس مال 60,000$ (حصة أرباح 70%)',
+    name_en:'Al-Ruwad Certificate (VIP) — capital $60,000 (70% profit share)',
+    desc_ar:'محفظة استثمارية مُدارة مصممة لتعظيم فرص النمو لعشاق النمو السريع (35% ذهب، 15% فضة، 50% بيتكوين)، تمنحك الحصة الأكبر على الإطلاق بواقع 70% من صافي الأرباح المحققة دوريًا وفق أداء السوق الفعلي وإعادة التوازن التلقائية (تخضع قيمة المحفظة لتقلبات السوق).',
+    desc_en:'A managed portfolio built for growth (35% gold, 15% silver, 50% bitcoin). You keep the largest share we offer: 70% of net realised profits, paid periodically, with automatic rebalancing (portfolio value is subject to market swings).'
+  },
+  {
+    id:'premium45', sort_order:2, active:true, featured:false, capital:45000, client_share_pct:60, payment_link:'', card_color:'silver', currency:'USD',
+    name_ar:'شهادة الـ 45,000$ المميزة — 60% من الأرباح لك',
+    name_en:'The $45,000 Premium Certificate — 60% of profits',
+    desc_ar:'اجمع بين قوة تحوط الذهب (50%) والفضة (20%) وزخم نمو البيتكوين (30%) في باقة واحدة مُدارة بالكامل، وتمتّع بميزة تفضيلية تمنحك 60% من صافي الأرباح المحققة دوريًا دون الحاجة لمتابعة السوق يوميًا (تخضع الأرباح لحركة السوق).',
+    desc_en:'Gold hedging (50%), silver (20%) and bitcoin momentum (30%) in one fully managed portfolio, with a preferential 60% share of net realised profits paid periodically (profits depend on market movement).'
+  },
+  {
+    id:'elite30', sort_order:3, active:true, featured:false, capital:30000, client_share_pct:50, payment_link:'', card_color:'bronze', currency:'USD',
+    name_ar:'شهادة النخبة المتحفظة — رأس مال 30,000$',
+    name_en:'The Conservative Elite Certificate — capital $30,000',
+    desc_ar:'محفظة استثمارية مُدارة بتوزيع دفاعي متوازن (60% ذهب، 25% فضة، 15% بيتكوين)، تمنحك حصة 50% من صافي الأرباح المحققة دوريًا وفق أداء السوق الفعلي وإعادة التوازن التلقائية (تخضع قيمة المحفظة لتقلبات السوق).',
+    desc_en:'A managed portfolio with a defensive mix (60% gold, 25% silver, 15% bitcoin). You keep 50% of net realised profits paid periodically, with automatic rebalancing (portfolio value is subject to market swings).'
+  }
+];
+let fundsLoaded = false;
+let fundsFromDb = false;
+let myFundRequests = [];
+let hiddenFundIds = [];
+let fundsIntro = {
+  title_ar: 'شهادة المعادن والبيتكوين — استثمار مجمّع بعائد دوري',
+  title_en: 'Metals & Bitcoin Certificate — pooled investment with periodic income',
+  body_ar: 'محفظة استثمارية مُدارة تجمع بين استقرار الذهب والفضة وقوة نمو البيتكوين بتوزيع متوازن، مع صرف شهري من صافي الأرباح المحققة دون الحاجة لمتابعة السوق يوميًا (تخضع قيمة المحفظة لتقلبات السوق).',
+  body_en: 'A managed portfolio that pairs the stability of gold and silver with the growth of bitcoin in a balanced mix, paying monthly from net realised profits with no daily market watching (portfolio value is subject to market swings).'
+};
+let fundsStrip = { text_ar:'صناديق الاستثمار المتاحة حالياً', text_en:'Investment funds are available now', enabled:true };
+
+function fundName(f){ return lang==='en' ? (f.name_en || f.name_ar || '') : (f.name_ar || f.name_en || ''); }
+function fundDesc(f){ return lang==='en' ? (f.desc_en || f.desc_ar || '') : (f.desc_ar || f.desc_en || ''); }
+function fundColor(f){ return (f && ['gold','silver','green','bronze'].includes(f.card_color)) ? f.card_color : 'gold'; }
+function fundCurLabel(f){ return t((f && f.currency==='SAR') ? 'currencySAR' : 'currencyUSD'); }
+function visibleFunds(){
+  return investmentFunds
+    .filter(f=> f.active !== false && !hiddenFundIds.includes(String(f.id)))
+    .sort((a,b)=> (a.sort_order||0) - (b.sort_order||0));
+}
+function hasFundRequest(){
+  return (myFundRequests || []).some(r=> r.status !== 'rejected');
+}
+
+async function ensureFundsLoaded(){
+  if(fundsLoaded) return;
+  await loadInvestmentFunds();
+}
+
+async function loadInvestmentFunds(){
+  try {
+    const { data, error } = await supabaseClient.from('investment_funds').select('*').order('sort_order', { ascending:true });
+    if(error) throw error;
+    if(Array.isArray(data) && data.length){
+      investmentFunds = data.map(r=>({
+        id:r.id, sort_order:Number(r.sort_order)||0, active:r.active!==false, featured:!!r.featured,
+        capital:Number(r.capital)||0, client_share_pct:Number(r.client_share_pct)||0, payment_link:r.payment_link||'',
+        card_color:['gold','silver','green','bronze'].includes(r.card_color) ? r.card_color : 'gold',
+        currency:(r.currency==='SAR') ? 'SAR' : 'USD',
+        name_ar:r.name_ar||'', name_en:r.name_en||'', desc_ar:r.desc_ar||'', desc_en:r.desc_en||''
+      }));
+      fundsFromDb = true;
+    }
+  } catch(err){
+    console.warn('investment_funds table not readable, using the built-in catalog:', err);
+  }
+  try {
+    const keys = ['funds_intro_title_ar','funds_intro_title_en','funds_intro_body_ar','funds_intro_body_en','funds_strip_text_ar','funds_strip_text_en','funds_strip_enabled'];
+    const vals = await Promise.all(keys.map(k=> getAppSetting(k)));
+    keys.forEach((k,i)=>{
+      const v = vals[i];
+      if(v === null || v === undefined || v === '') return;
+      if(k === 'funds_intro_title_ar') fundsIntro.title_ar = v;
+      if(k === 'funds_intro_title_en') fundsIntro.title_en = v;
+      if(k === 'funds_intro_body_ar')  fundsIntro.body_ar  = v;
+      if(k === 'funds_intro_body_en')  fundsIntro.body_en  = v;
+      if(k === 'funds_strip_text_ar')  fundsStrip.text_ar  = v;
+      if(k === 'funds_strip_text_en')  fundsStrip.text_en  = v;
+      if(k === 'funds_strip_enabled')  fundsStrip.enabled  = String(v) !== '0';
+    });
+  } catch(err){ console.warn('fund intro settings unavailable:', err); }
+  const requestsOk = await loadMyFundRequests();
+  const hiddenOk = await loadHiddenFunds();
+  if(requestsOk && hiddenOk) fundsLoaded = true;   // a failed read leaves this false, so the next open retries
+  renderFundsStrip(requestsOk && hiddenOk);
+}
+
+async function loadMyFundRequests(){
+  if(!currentUser){ myFundRequests = []; return true; }
+  try {
+    const { data, error } = await supabaseClient.from('fund_requests').select('id,fund_id,status,created_at').eq('user_id', currentUser.id);
+    if(error) throw error;
+    myFundRequests = data || [];
+    return true;
+  } catch(err){
+    // keep the list we already have: an empty list would read as "no request"
+    console.warn('fund_requests not readable, keeping the previous list:', err);
+    return false;
+  }
+}
+
+async function loadHiddenFunds(){
+  if(!currentUser){ hiddenFundIds = []; return true; }
+  try {
+    const { data, error } = await supabaseClient.from('fund_hidden_for').select('fund_id').eq('email', (currentUser.email||'').toLowerCase());
+    if(error) throw error;
+    hiddenFundIds = (data||[]).map(r=> String(r.fund_id));
+    return true;
+  } catch(err){
+    console.warn('fund_hidden_for not readable, keeping the previous list:', err);
+    return false;
+  }
+}
+
+/* ---- Promo strip above the instrument strip ---- */
+function fundsStripDismissKey(){ return 'cp_funds_strip_off_' + (currentUser ? currentUser.id : 'guest'); }
+/* The strip's visibility is decided from data that arrives over the network
+   (the client's own requests, the funds hidden for him, the admin's on/off
+   flag). Any of those reads can fail or be slow, so the decision is remembered
+   and reused: a render that cannot see the data keeps the last real answer
+   instead of flipping to "show". Before the first real decision the strip is
+   left exactly as it is (hidden), so it never flashes in and back out. */
+function fundsStripStateKey(){ return 'cp_funds_strip_show_' + (currentUser ? currentUser.id : 'guest'); }
+function fundsStripRemember(show){ try { localStorage.setItem(fundsStripStateKey(), show ? '1' : '0'); } catch(err){} }
+function fundsStripLastKnown(){
+  try { const v = localStorage.getItem(fundsStripStateKey()); return v === '1' ? true : (v === '0' ? false : null); }
+  catch(err){ return null; }
+}
+function renderFundsStrip(dataKnown){
+  const host = document.getElementById('fundsStripHost');
+  if(!host) return;
+  let dismissed = false;
+  try { dismissed = localStorage.getItem(fundsStripDismissKey()) === '1'; } catch(err){}
+  let show;
+  if(dataKnown === false){
+    show = fundsStripLastKnown();
+    if(show === null) return;   // never decided yet: leave the strip alone
+  } else {
+    show = fundsStrip.enabled !== false && !!currentUser && !dismissed && !hasFundRequest() && visibleFunds().length > 0;
+    fundsStripRemember(show);
+  }
+  if(!show){ host.style.display = 'none'; host.innerHTML = ''; return; }
+  host.style.display = 'block';
+  host.innerHTML = `
+    <div class="funds-strip" id="fundsStripBar">
+      <button class="funds-strip-main" id="fundsStripOpen" type="button">
+        <span class="funds-strip-dot" aria-hidden="true"></span>
+        <span class="funds-strip-text">${escHtml(lang==='en' ? fundsStrip.text_en : fundsStrip.text_ar)}</span>
+        <span class="funds-strip-more">${t('fundsStripMore')}</span>
+      </button>
+      <button class="funds-strip-x" id="fundsStripClose" type="button" aria-label="${t('closeBtn')}">✕</button>
+    </div>`;
+  const openBtn = document.getElementById('fundsStripOpen');
+  if(openBtn) openBtn.onclick = ()=>{ closeAllDropdowns(null); openFundsPage('intro'); };
+  const closeBtn2 = document.getElementById('fundsStripClose');
+  if(closeBtn2) closeBtn2.onclick = ()=>{
+    try { localStorage.setItem(fundsStripDismissKey(), '1'); } catch(err){}
+    renderFundsStrip(true);
+  };
+}
+
+/* ---- The funds page: intro first, then the certificates ---- */
+async function openFundsPage(view){
+  await ensureFundsLoaded();
+  const list = visibleFunds();
+  const introTitle = lang==='en' ? fundsIntro.title_en : fundsIntro.title_ar;
+  const introBody  = lang==='en' ? fundsIntro.body_en  : fundsIntro.body_ar;
+  if(!list.length){
+    openModal(t('fundsTitle'), `<div class="modal-note">${t('fundsUnavailableMsg')}</div>
+      <button class="modal-btn ghost" id="fundsCloseBtn">${t('closeBtn')}</button>`);
+    document.getElementById('fundsCloseBtn').onclick = closeModal;
+    return;
+  }
+  if(view === 'cards'){
+    const cards = list.map(f=>{
+      const asked = (myFundRequests||[]).some(r=> String(r.fund_id) === String(f.id) && r.status !== 'rejected');
+      return `
+      <div class="plan-card fund-card ${fundColor(f)} ${f.featured?'featured':''}">
+        ${f.featured?`<span class="plan-badge">${t('planBestValue')}</span>`:''}
+        <div class="plan-name">${escHtml(fundName(f))}</div>
+        <div class="plan-desc">${escHtml(fundDesc(f))}</div>
+        <div class="plan-price">${fmt(f.capital,0)} <span>${fundCurLabel(f)}</span></div>
+        <div class="fund-share">${t('fundsShareLabel')}: ${fmt(f.client_share_pct,0)}%</div>
+        <button class="plan-btn" data-fund="${escHtml(String(f.id))}" ${asked?'disabled':''}>${asked ? t('fundsAlreadyRequested') : t('fundsRequestBtn')}</button>
+      </div>`;
+    }).join('');
+    openModal(t('fundsChooseTitle'), `
+      <div style="display:flex;flex-direction:column;gap:12px;">${cards}</div>
+      <button class="modal-btn ghost" id="fundsBackBtn" style="margin-top:12px;">${t('fundsBackBtn')}</button>
+    `);
+    document.getElementById('fundsBackBtn').onclick = ()=> openFundsPage('intro');
+    document.querySelectorAll('[data-fund]').forEach(btn=>{
+      btn.onclick = ()=> requestFund(btn.dataset.fund);
+    });
+    return;
+  }
+  openModal(t('fundsTitle'), `
+    <div class="funds-intro">
+      <div class="funds-intro-title">${escHtml(introTitle)}</div>
+      <div class="funds-intro-body">${escHtml(introBody)}</div>
+    </div>
+    <button class="modal-btn primary" id="fundsMoreBtn" style="margin-top:12px;">${t('fundsMoreBtn')}</button>
+    <button class="modal-btn ghost" id="fundsCloseBtn">${t('closeBtn')}</button>
+  `);
+  document.getElementById('fundsMoreBtn').onclick = ()=> openFundsPage('cards');
+  document.getElementById('fundsCloseBtn').onclick = closeModal;
+}
+
+/* Same behaviour as the packages: a payment link wins and the flow stops
+   there; with no link we collect the phone and file a request for review. */
+async function requestFund(fundId){
+  const f = investmentFunds.find(x=> String(x.id) === String(fundId));
+  if(!f) return;
+  if(!currentUser){ closeModal(); openLoginModal(); return; }
+  const link = normalizeExternalUrl(f.payment_link);
+  if(link){ window.open(link, '_blank'); return; }
+  confirmFundRequest(f.id);
+}
+
+function confirmFundRequest(fundId){
+  const f = investmentFunds.find(x=> String(x.id) === String(fundId));
+  if(!f) return;
+  const msg = t('fundsConfirmMsg')
+    .replace('{fund}', fundName(f))
+    .replace('{capital}', fmt(f.capital,0) + ' ' + fundCurLabel(f))
+    .replace('{share}', fmt(f.client_share_pct,0) + '%');
+  openModal(t('fundsConfirmTitle'), `
+    <div class="modal-note">${escHtml(msg)}</div>
+    <div class="form-row">
+      <span class="field-label">${t('phoneLabel')}</span>
+      <input class="field-input" style="text-align:start;" id="fundPhoneInput" type="tel" placeholder="05xxxxxxxx">
+    </div>
+    <div id="fundPhoneError" style="color:var(--sell);font-size:12.5px;display:none;">${t('phoneErrorMsg')}</div>
+    <button class="modal-btn primary" id="fundConfirmYes">${t('yesBtn')}</button>
+    <button class="modal-btn ghost" id="fundConfirmNo">${t('noBtn')}</button>
+  `);
+  document.getElementById('fundConfirmYes').onclick = ()=>{
+    const phone = document.getElementById('fundPhoneInput').value.trim();
+    if(phone.length < 8){ document.getElementById('fundPhoneError').style.display = 'block'; return; }
+    submitFundRequest(f.id, phone);
+  };
+  document.getElementById('fundConfirmNo').onclick = ()=>{ closeModal(); openFundsPage('cards'); };
+}
+
+async function submitFundRequest(fundId, phone){
+  const f = investmentFunds.find(x=> String(x.id) === String(fundId));
+  if(!f || !currentUser) return;
+  let saved = false;
+  try {
+    const { error } = await supabaseClient.from('fund_requests').insert({
+      user_id: currentUser.id, email: currentUser.email, phone, fund_id: f.id, status:'pending'
+    });
+    if(error) throw error;
+    saved = true;
+  } catch(err){
+    console.warn('fund request insert failed:', err);
+  }
+  logClient('request_fund', { fund: fundName(f), capital: f.capital });
+  try {
+    await notifyWeb3Forms({
+      subject: `طلب شهادة جديدة — ${fundName(f)}`,
+      from_name: 'كابيتال برو — صناديق الاستثمار',
+      email: currentUser.email,
+      phone: phone,
+      fund: fundName(f),
+      capital: f.capital + ' ' + (f.currency || 'USD'),
+      share: f.client_share_pct + '%',
+      message: `طلب شهادة استثمار جديدة\nالشهادة: ${fundName(f)}\nرأس المال: ${fmt(f.capital,0)} ${f.currency || 'USD'}\nحصة الأرباح: ${f.client_share_pct}%\nبريد العميل: ${currentUser.email}\nرقم الهاتف: ${phone}${saved?'':'\n⚠️ ملحوظة: فشل تسجيل الطلب في قاعدة البيانات، وهذا البريد هو السجل الوحيد له.'}`
+    });
+  } catch(err){ console.warn('fund request email delivery failed:', err); }
+
+  await loadMyFundRequests();
+  renderFundsStrip(true);
+  closeModal();
+  const okMsg = t('fundsSuccessMsg').replace('{fund}', fundName(f));
+  openModal(t('fundsSuccessTitle'), `
+    <div class="modal-note">${escHtml(okMsg)}</div>
+    <button class="modal-btn primary" id="fundDoneBtn">${t('closeBtn')}</button>
+  `);
+  document.getElementById('fundDoneBtn').onclick = closeModal;
+  pushNotification(
+    bilingualText(()=> t('fundsSuccessTitle')),
+    bilingualText(()=> `${fundName(f)} · ${t('notifStatusAwaiting')}`));
 }
 
 function openWithdrawModal(fixedCur){
@@ -8866,7 +10299,7 @@ async function requestWithdrawal(amount, phone, currency, bankName, accountNumbe
   document.getElementById('withdrawDoneBtn').onclick = closeModal;
   pushNotification(
     bilingualText(()=> t('withdrawSuccessNotifTitle')),
-    bilingualText(()=> `${fmt(amount,2)} ${t(currency==='USD' ? 'currencyUSD' : 'currencySAR')}`));
+    bilingualText(()=> `${fmt(amount,2)} ${t(currency==='USD' ? 'currencyUSD' : 'currencySAR')} · ${t('notifStatusAwaiting')}`));
 }
 
 async function requestCashback(amount, phone, currency){
@@ -8911,7 +10344,7 @@ async function requestCashback(amount, phone, currency){
   document.getElementById('cashbackDoneBtn').onclick = closeModal;
   pushNotification(
     bilingualText(()=> t('cashbackSuccessNotifTitle')),
-    bilingualText(()=> `${amount} ${t(currency==='USD' ? 'currencyUSD' : 'currencySAR')}`));
+    bilingualText(()=> `${fmt(amount,2)} ${t(currency==='USD' ? 'currencyUSD' : 'currencySAR')} · ${t('notifStatusAwaiting')}`));
 }
 
 /* ============ AI recommendations (ai add-on plan) ============ */

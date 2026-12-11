@@ -9607,6 +9607,31 @@ function openAddBalanceModal(fixedCur){
     requestAddBalance(amount, phone, depositCurrency);
   };
 }
+let transferSubmitLockUntil = 0;
+let transferSubmitLockTimer = null;
+function applyTransferSubmitLock(){
+  const btn = document.getElementById('transferSubmitBtn');
+  if(!btn) return;
+  const remaining = transferSubmitLockUntil - Date.now();
+  if(remaining <= 0){
+    transferSubmitLockUntil = 0;
+    btn.disabled = false;
+    btn.textContent = t('transferSubmitBtn');
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'جاري الإرسال';
+  if(transferSubmitLockTimer) clearTimeout(transferSubmitLockTimer);
+  transferSubmitLockTimer = setTimeout(()=>{
+    transferSubmitLockUntil = 0;
+    const currentBtn = document.getElementById('transferSubmitBtn');
+    if(currentBtn){
+      currentBtn.disabled = false;
+      currentBtn.textContent = t('transferSubmitBtn');
+    }
+    transferSubmitLockTimer = null;
+  }, remaining);
+}
 function openTransferModal(fromCur){
   fromCur = fromCur === 'USD' ? 'USD' : 'SAR';
   const toCur = fromCur === 'USD' ? 'SAR' : 'USD';
@@ -9633,7 +9658,11 @@ function openTransferModal(fromCur){
     <button class="modal-btn ghost" id="transferCancelBtn">${t('noBtn')}</button>
   `);
   document.getElementById('transferCancelBtn').onclick = closeModal;
+  applyTransferSubmitLock();
   document.getElementById('transferSubmitBtn').onclick = ()=>{
+    if(Date.now() < transferSubmitLockUntil) return;
+    transferSubmitLockUntil = Date.now() + 5000;
+    applyTransferSubmitLock();
     const amount = parseFloat(document.getElementById('transferAmountInput').value);
     const phone = document.getElementById('transferPhoneInput').value.trim();
     const errEl = document.getElementById('transferError');
@@ -9652,11 +9681,12 @@ function openTransferModal(fromCur){
       errEl.style.display = 'block';
       return;
     }
-    requestTransfer(amount, phone, fromCur);
+    const requestKey = crypto.randomUUID();
+    requestTransfer(amount, phone, fromCur, requestKey);
   };
 }
 
-async function requestTransfer(amount, phone, fromCur){
+async function requestTransfer(amount, phone, fromCur, requestKey){
   fromCur = fromCur === 'USD' ? 'USD' : 'SAR';
   const toCur = fromCur === 'USD' ? 'SAR' : 'USD';
   const fromLabel = t(fromCur==='USD' ? 'currencyUSD' : 'currencySAR');
@@ -9664,7 +9694,7 @@ async function requestTransfer(amount, phone, fromCur){
   let dbSaved = false;
   try {
     const { error } = await supabaseClient.from('transfer_requests').insert({
-      user_id: currentUser.id, email: currentUser.email, phone, amount,
+      user_id: currentUser.id, email: currentUser.email, phone, amount, request_key: requestKey,
       from_currency: fromCur, to_currency: toCur, status: 'pending'
     });
     if(error) throw error;

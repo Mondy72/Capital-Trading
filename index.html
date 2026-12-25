@@ -1435,6 +1435,9 @@ const volConfig = {
   indices:     { min:0.01,   step:0.10, default:0.10, decimals:2, labelKey:'volUnitContract' }
 };
 function volConfigFor(s){ return volConfig[s.cat] || volConfig.commodities; }
+/* which instrument type the quantity box was last seeded for — a type change
+   re-seeds the box with that type's default instead of keeping the old number */
+let lastVolCfg = null;
 /* snaps a raw input value to the active symbol's precision (whole shares
    for stocks, fine fractions for everything else) */
 function snapVolume(raw, cfg){
@@ -2564,7 +2567,10 @@ async function loadChartSeries(){
     // poll to land (that's what caused the "simulated" badge next to real chart
     // data). Skip only if a genuinely fresher live tick already arrived (<60s ago).
     const latestReal = real[real.length-1];
-    if(latestReal != null && !isNaN(latestReal) && (!s.liveAt || Date.now()-s.liveAt > 60000)){
+    // A manual price set from the admin panel (anchorPrice) always wins: the chart
+    // still draws the real series, but the price the client trades at stays the
+    // admin's number, and the badge must not claim this symbol is live.
+    if(latestReal != null && !isNaN(latestReal) && !s.anchorPrice && (!s.liveAt || Date.now()-s.liveAt > 60000)){
       s.price = latestReal;
       s.step = Math.max(latestReal*0.0004, latestReal>=1 ? 0.01 : 0.0001);
       s.baseStep = s.step;
@@ -2676,9 +2682,15 @@ function syncSymbolUI(){
   const volLabelEl = document.getElementById('volFieldLabel');
   if(volLabelEl){ volLabelEl.removeAttribute('data-i18n'); volLabelEl.textContent = t(cfg.labelKey); }
   if(volInput){
+    // The quantity box goes back to the new instrument type's default the moment the
+    // type changes (forex 0.10, share 1, coin 0.01, contract 0.10) instead of
+    // carrying the previous instrument's number over.
     const current = parseFloat(volInput.value);
-    const snapped = snapVolume(isFinite(current) && current>0 ? current : cfg.default, cfg);
+    const sameType = lastVolCfg === cfg;
+    const seed = (sameType && isFinite(current) && current > 0) ? current : cfg.default;
+    const snapped = snapVolume(seed, cfg);
     volInput.value = snapped.toFixed(cfg.decimals);
+    lastVolCfg = cfg;
   }
   if(typeof showOrderMsg === 'function') showOrderMsg('');
   if(typeof updateTradeButtonsState === 'function') updateTradeButtonsState();
@@ -8521,6 +8533,44 @@ async function openAdminUserDetail(email){
       <button class="modal-btn ghost admin-detail-close-btn" style="margin-top:10px;">إغلاق</button>`;
   }
 }
+/* Digits used for a symbol's prices in the admin panel (same source as the client). */
+function adminSymDecimals(name){
+  const i = symbolIndexByName[name];
+  if(i===undefined || !symbols[i]) return 2;
+  const d = Number(symbols[i].decimals);
+  return Number.isFinite(d) ? d : 2;
+}
+/* The six wallet figures the client sees, recomputed per currency from the
+   client's open positions at current market prices (same rules as updateSummary:
+   invested = entry x vol x unit, market value at the bid/contract price,
+   equity = cash + market value, free margin = cash, margin level = invested/equity). */
+function adminWalletStats(d){
+  const out = { SAR:{bal:Number(d.balance)||0, inv:0, mv:0}, USD:{bal:Number(d.balance_usd)||0, inv:0, mv:0} };
+  (d.open_positions||[]).forEach(p=>{
+    const g = out[(p.currency==='USD') ? 'USD' : 'SAR'];
+    const vol = Number(p.vol)||0, entry = Number(p.entry)||0;
+    const idx = symbolIndexByName[p.symbol];
+    const sy = (idx!==undefined) ? symbols[idx] : null;
+    const unit = (sy && Number(sy.unit)) ? Number(sy.unit) : 1;
+    const c = p.contract_id ? contractById(Number(p.contract_id)) : null;
+    const px = c ? Number(c.price) : (sy ? bidPrice(sy) : entry);
+    g.inv += entry*vol*unit;
+    g.mv += (Number.isFinite(px) ? px : entry)*vol*unit;
+  });
+  return out;
+}
+function adminAccountDetailsHTML(d){
+  const s = adminWalletStats(d);
+  const row = (cur, g)=>{
+    const pnl = g.mv - g.inv;
+    const equity = g.bal + g.mv;
+    const lvl = equity > 0 ? fmt((g.inv/equity)*100,1)+'%' : '—';
+    const money = (v)=> `${fmt(v,2)} ${curTag(cur)}`;
+    return `<tr><td class="name-cell">${cur==='USD'?'دولار ($)':'ريال (ر.س)'}</td><td>${money(g.bal)}</td><td style="color:${pnl>=0?'var(--buy)':'var(--sell)'};">${fmtSigned(pnl,2)} ${curTag(cur)}</td><td>${money(equity)}</td><td>${money(g.inv)}</td><td>${money(g.bal)}</td><td>${lvl}</td></tr>`;
+  };
+  return `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>العملة</th><th>الرصيد</th><th>الأرباح العائمة</th><th>الحقوق</th><th>الهامش المستخدم</th><th>الهامش الحر</th><th>مستوى الهامش</th></tr></thead><tbody>${row('SAR', s.SAR)}${row('USD', s.USD)}</tbody></table></div>
+    <div style="font-size:11px;color:var(--text-dim);margin-top:6px;">محسوبة بنفس طريقة شاشة العميل: الرصيد النقدي الحر + قيمة الصفقات المفتوحة بأسعار السوق الحالية.</div>`;
+}
 function paintAdminUserDetail(d){
   const bodyEl = document.getElementById('adminUserDetailBody');
   if(!bodyEl) return;
@@ -8529,8 +8579,8 @@ function paintAdminUserDetail(d){
     ? d.plans.map(p=>{ const plan = subscriptionPlans.find(sp=>sp.id===p.plan); return `<span class="admin-chip active" style="cursor:default;">${plan?t(plan.nameKey):p.plan}${p.price!=null?` · ${fmt(Number(p.price),2)} ${curTag(p.currency)}`:''}${p.since?` · ${new Date(p.since).toLocaleDateString('ar-EG')}`:''}</span>`; }).join('')
     : `<span style="font-size:12px;color:var(--text-dim);">لا توجد باقات مفعّلة</span>`;
   const posHTML = d.open_positions && d.open_positions.length
-    ? `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>السهم</th><th>النوع</th><th>الحجم</th><th>الدخول</th><th></th></tr></thead><tbody>
-        ${d.open_positions.map(p=>`<tr><td class="name-cell">${escHtml(p.symbol)}</td><td><span class="type-badge ${p.type}">${t(p.type)}</span></td><td>${fmt(p.vol,2)}</td><td>${fmt(p.entry,2)} ${curTag(p.currency)}</td><td style="white-space:nowrap;"><button class="close-btn" data-admin-edit-pos="${p.id}" data-admin-edit-symbol="${escHtml(p.symbol)}" data-admin-edit-entry="${p.entry}" title="تعديل سعر الدخول" style="margin-inline-end:4px;">✎</button><button class="close-btn" data-admin-close-pos="${p.id}" data-admin-close-symbol="${escHtml(p.symbol)}" data-admin-close-vol="${p.vol}" title="إغلاق يدوي">✕</button></td></tr>`).join('')}
+    ? `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>السهم</th><th>النوع</th><th>الحجم</th><th>الدخول</th><th>الهدف</th><th>وقف الخسارة</th><th>العقد</th><th></th></tr></thead><tbody>
+        ${d.open_positions.map(p=>{ const dec = adminSymDecimals(p.symbol); return `<tr><td class="name-cell">${escHtml(p.symbol)}</td><td><span class="type-badge ${p.type}">${t(p.type)}</span></td><td>${fmt(p.vol,2)}</td><td>${fmt(p.entry,2)} ${curTag(p.currency)}</td><td>${p.tp!=null?fmt(p.tp,dec):'—'}</td><td>${p.sl!=null?fmt(p.sl,dec):'—'}</td><td>${p.contract_code?escHtml(p.contract_code):'—'}</td><td style="white-space:nowrap;"><button class="close-btn" data-admin-edit-pos="${p.id}" data-admin-edit-symbol="${escHtml(p.symbol)}" data-admin-edit-entry="${p.entry}" data-admin-edit-vol="${p.vol}" data-admin-edit-currency="${p.currency||'SAR'}" title="تعديل الصفقة" style="margin-inline-end:4px;">✎</button><button class="close-btn" data-admin-close-pos="${p.id}" data-admin-close-symbol="${escHtml(p.symbol)}" data-admin-close-vol="${p.vol}" title="إغلاق يدوي">✕</button></td></tr>`; }).join('')}
        </tbody></table></div>`
     : `<div style="font-size:12px;color:var(--text-dim);">لا توجد صفقات مفتوحة</div>`;
   const tradesHTML = d.closed_trades && d.closed_trades.length
@@ -8589,6 +8639,8 @@ function paintAdminUserDetail(d){
     <div style="display:flex;gap:6px;flex-wrap:wrap;">${plansHTML}</div>
     <div class="admin-section-title">📊 الصفقات المفتوحة</div>
     ${posHTML}
+    <div class="admin-section-title">🧾 تفاصيل أكونت العميل</div>
+    ${adminAccountDetailsHTML(d)}
     <div class="admin-section-title">🎯 أهداف البيع التلقائي (مخفية عن العميل)</div>
     <div id="adminTargetsBox"><div style="font-size:12px;color:var(--text-dim);">جاري التحميل...</div></div>
     <div class="admin-section-title">📁 آخر الصفقات المقفولة</div>
@@ -8658,7 +8710,7 @@ function paintAdminUserDetail(d){
     btn.onclick = ()=> openAdminManualCloseModal(d.email, btn.dataset.adminClosePos, btn.dataset.adminCloseSymbol, parseFloat(btn.dataset.adminCloseVol));
   });
   bodyEl.querySelectorAll('[data-admin-edit-pos]').forEach(btn=>{
-    btn.onclick = ()=> openAdminEditEntryModal(d.email, btn.dataset.adminEditPos, btn.dataset.adminEditSymbol, parseFloat(btn.dataset.adminEditEntry));
+    btn.onclick = ()=> openAdminEditEntryModal(d.email, btn.dataset.adminEditPos, btn.dataset.adminEditSymbol, parseFloat(btn.dataset.adminEditEntry), parseFloat(btn.dataset.adminEditVol), btn.dataset.adminEditCurrency);
   });
 }
 /* Lets an admin force-close a client's open position at a chosen price — for
@@ -8699,40 +8751,87 @@ function openAdminManualCloseModal(email, positionId, symbol, vol){
     }
   };
 }
-/* Lets an admin correct a client's entry price on a still-open position (e.g.
-   "the trade executed at a wrong price" but the client wants to keep holding
-   it rather than close it). Calls admin_edit_position_entry, which notifies
-   the client and logs the change server-side. */
-function openAdminEditEntryModal(email, positionId, symbol, currentEntry){
-  openModal(`✎ تعديل سعر الدخول — ${escHtml(symbol)}`, `
-    <div class="modal-note">السعر الحالي المسجّل: ${fmt(currentEntry,5)}</div>
-    <label style="font-size:12.5px;font-weight:600;display:block;margin-top:10px;">السعر الصحيح</label>
-    <input type="number" id="adminEditEntryPrice" step="0.00001" value="${currentEntry}" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);margin-top:6px;box-sizing:border-box;">
-    <div id="adminEditEntryMsg" style="margin-top:10px;font-size:12.5px;"></div>
+/* Lets an admin correct a still-open position: quantity and/or entry price, with an
+   optional wallet adjustment for the difference. Calls admin_edit_position_entry
+   (position_id, new_entry, new_vol, adjust_balance) — the server updates the position,
+   optionally credits/debits the client's wallet for the difference, and logs the change.
+   No client notification is sent. */
+function openAdminEditEntryModal(email, positionId, symbol, currentEntry, currentVol, currency){
+  const cur = (currency === 'USD') ? 'USD' : 'SAR';
+  const symIdx = symbolIndexByName[symbol];
+  const unit = (symIdx!==undefined && symbols[symIdx] && Number(symbols[symIdx].unit)) ? Number(symbols[symIdx].unit) : 1;
+  const oldVol = Number(currentVol) || 0;
+  const oldEntry = Number(currentEntry) || 0;
+  openModal(`✎ تعديل الصفقة — ${escHtml(symbol)}`, `
+    <div class="modal-note">القيم المسجّلة حاليًا: ${fmt(oldVol,2)} × ${fmt(oldEntry,5)} ${curTag(cur)}</div>
+    <label style="font-size:12.5px;font-weight:600;display:block;margin-top:10px;">عدد الأسهم / العقود</label>
+    <input type="number" id="adminEditVol" step="0.01" min="0.01" value="${oldVol}" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);margin-top:6px;box-sizing:border-box;">
+    <label style="font-size:12.5px;font-weight:600;display:block;margin-top:10px;">سعر الدخول</label>
+    <input type="number" id="adminEditEntryPrice" step="0.00001" value="${oldEntry}" style="width:100%;padding:9px;border-radius:8px;border:1px solid var(--border);margin-top:6px;box-sizing:border-box;">
+    <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;font-weight:600;cursor:pointer;">
+      <input type="checkbox" id="adminEditAdjustBalance" style="width:16px;height:16px;margin:0;">
+      <span>خصم الفرق من رصيد العميل</span>
+    </label>
+    <div id="adminEditPreview" style="margin-top:10px;font-size:12.5px;line-height:1.6;"></div>
+    <div id="adminEditEntryMsg" style="margin-top:8px;font-size:12.5px;"></div>
     <button class="modal-btn primary" id="adminEditEntryConfirmBtn" style="margin-top:10px;width:100%;">تأكيد التعديل</button>
     <button class="modal-btn ghost" id="adminEditEntryCancelBtn" style="margin-top:8px;width:100%;">إلغاء</button>
   `);
+  const volEl = document.getElementById('adminEditVol');
+  const priceEl = document.getElementById('adminEditEntryPrice');
+  const chkEl = document.getElementById('adminEditAdjustBalance');
+  const prevEl = document.getElementById('adminEditPreview');
+  const msgEl = document.getElementById('adminEditEntryMsg');
+  const money = (v)=> `${fmt(Math.abs(v),2)} ${curTag(cur)}`;
+  const paintPreview = ()=>{
+    const v = parseFloat(volEl.value), e = parseFloat(priceEl.value);
+    if(!(v > 0) || !(e > 0)){
+      prevEl.style.color = 'var(--sell)';
+      prevEl.textContent = 'أدخل عددًا وسعرًا صحيحين أكبر من صفر.';
+      return;
+    }
+    if(!chkEl.checked){
+      prevEl.style.color = 'var(--text-dim)';
+      prevEl.textContent = 'من غير تغيير في الرصيد.';
+      return;
+    }
+    const diff = (oldVol*oldEntry - v*e) * unit;
+    if(Math.abs(diff) < 0.005){
+      prevEl.style.color = 'var(--text-dim)';
+      prevEl.textContent = 'مفيش فرق يستحق التسوية في الرصيد.';
+      return;
+    }
+    prevEl.style.color = diff > 0 ? 'var(--buy)' : 'var(--sell)';
+    prevEl.textContent = diff > 0
+      ? `الفرق ${money(diff)} — هيتزوّد لرصيد العميل.`
+      : `الفرق ${money(diff)} — هيتخصم من رصيد العميل.`;
+  };
+  volEl.addEventListener('input', paintPreview);
+  priceEl.addEventListener('input', paintPreview);
+  chkEl.addEventListener('change', paintPreview);
+  paintPreview();
   document.getElementById('adminEditEntryCancelBtn').onclick = closeModal;
   document.getElementById('adminEditEntryConfirmBtn').onclick = async ()=>{
-    const newEntry = parseFloat(document.getElementById('adminEditEntryPrice').value);
-    const msgEl = document.getElementById('adminEditEntryMsg');
+    const newVol = parseFloat(volEl.value);
+    const newEntry = parseFloat(priceEl.value);
     if(!(newEntry > 0)){ msgEl.style.color='var(--sell)'; msgEl.textContent='أدخل سعر صحيح أكبر من صفر.'; return; }
+    if(!(newVol > 0)){ msgEl.style.color='var(--sell)'; msgEl.textContent='أدخل عددًا صحيحًا أكبر من صفر.'; return; }
     msgEl.style.color='var(--text-dim)'; msgEl.textContent='جاري التنفيذ...';
     document.getElementById('adminEditEntryConfirmBtn').disabled = true;
     try {
       const { error } = await supabaseClient.rpc('admin_edit_position_entry', {
-        position_id: Number(positionId), new_entry: newEntry
+        position_id: Number(positionId), new_entry: newEntry, new_vol: newVol, adjust_balance: !!chkEl.checked
       });
       if(error) throw error;
       closeModal();
       await openAdminUserDetail(email);
+      renderAdminDashUsers();
     } catch(err){
       msgEl.style.color='var(--sell)'; msgEl.textContent='فشل: '+(err.message||'حاول مرة أخرى.');
       document.getElementById('adminEditEntryConfirmBtn').disabled = false;
     }
   };
 }
-
 function openAdminModal(){
   const planOptionsHTML = subscriptionPlans.map(p=>`<option value="${p.id}">${t(p.nameKey)} — ${effectivePlanPrice(p)} ${planCurrencyLabel(p)}</option>`).join('');
   const quickAmounts = [100,500,1000,5000,10000];

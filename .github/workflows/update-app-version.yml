@@ -1,0 +1,98 @@
+# CapitalPro — auto-update the app version rows when a new APK is pushed.
+#
+# Put this file in the site repo as:  .github/workflows/update-app-version.yml
+# Repo: Mondy72/Capital-Trading  (the same repo that serves capitalproapp.com)
+#
+# What it does on every push that contains a .apk:
+#   1. picks the highest-versioned .apk in that push
+#   2. reads the version out of the file name  (CapitalPro-1.0.8.apk -> 1.0.8)
+#   3. computes its SHA-256
+#   4. writes the three app_settings rows in Supabase:
+#        android_apk_sha256     = <hash>
+#        android_apk_url        = https://capitalproapp.com/<file name>
+#        android_latest_version = <version>
+#      (hash and link first, version last — the app only shows the update prompt
+#       once the version row moves)
+#
+# Secrets this workflow needs (Settings -> Secrets and variables -> Actions):
+#   SUPABASE_URL              = https://lgisoufikwcaraclzdvr.supabase.co
+#   SUPABASE_SERVICE_ROLE_KEY = the service_role secret from Supabase (never in this file)
+
+name: Update app version on APK push
+
+on:
+  push:
+    paths:
+      - '**.apk'
+  workflow_dispatch:
+    inputs:
+      file:
+        description: 'APK file name in the repo root (leave empty to auto-detect the newest .apk)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Find the APK, its version and its SHA-256
+        id: apk
+        run: |
+          set -euo pipefail
+          manual="${{ github.event.inputs.file }}"
+          if [ -n "$manual" ]; then
+            file="$manual"
+          else
+            file=$(git diff-tree --no-commit-id --name-only -r "$GITHUB_SHA" | grep -iE '\.apk$' | sort -V | tail -n1 || true)
+          fi
+          if [ -z "${file:-}" ] || [ ! -f "$file" ]; then
+            echo "No .apk found in this push — nothing to do."
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          name=$(basename "$file")
+          version=$(echo "$name" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true)
+          if [ -z "${version:-}" ]; then
+            echo "::error::Could not read a version like 1.0.8 from the file name: $name"
+            exit 1
+          fi
+          hash=$(sha256sum "$file" | cut -d' ' -f1)
+          echo "skip=0"            >> "$GITHUB_OUTPUT"
+          echo "name=$name"        >> "$GITHUB_OUTPUT"
+          echo "version=$version"  >> "$GITHUB_OUTPUT"
+          echo "hash=$hash"        >> "$GITHUB_OUTPUT"
+          echo "APK: $name | version $version | sha256 $hash"
+
+      - name: Write the three app_settings rows
+        if: steps.apk.outputs.skip == '0'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          APK_NAME: ${{ steps.apk.outputs.name }}
+          APK_VERSION: ${{ steps.apk.outputs.version }}
+          APK_HASH: ${{ steps.apk.outputs.hash }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+            echo "::error::Add the repository secrets SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY first."
+            exit 1
+          fi
+          put() { # put <setting key> <value>
+            curl -sS -f -X PATCH "$SUPABASE_URL/rest/v1/app_settings?key=eq.$1" \
+              -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+              -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+              -H "Content-Type: application/json" \
+              -H "Prefer: return=representation" \
+              --data-binary "$(printf '{"value":%s}' "$(printf '%s' "$2" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')")"
+            echo
+          }
+          put android_apk_sha256     "$APK_HASH"
+          put android_apk_url        "https://capitalproapp.com/$APK_NAME"
+          put android_latest_version "$APK_VERSION"
+          echo "Done: app_settings -> $APK_VERSION / $APK_NAME"
